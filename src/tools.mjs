@@ -1,0 +1,539 @@
+import { redactSecrets } from "./client.mjs";
+
+export const APIFY_PUBLISHER = "potent_armadillo_rf6";
+export const APIFY_AFFILIATE_PARAM = "fpr=wn3iw2";
+export const N8N_TEMPLATES_URL = "https://github.com/randysalars/apify-n8n-templates";
+export const DEFAULT_HUB_PUBLIC_URL = "https://signal-feeds-hub.randy-232.workers.dev";
+
+export const ALLOWED_SUITES = Object.freeze([
+  "ecommerce",
+  "hiring",
+  "mobile",
+  "social",
+  "podcasts",
+  "gaming",
+]);
+
+export const ALLOWED_STATUSES = Object.freeze(["live", "pending"]);
+export const ALLOWED_FORMATS = Object.freeze(["json", "csv"]);
+
+export const LIVE_ACTOR_SLUGS = Object.freeze([
+  "shopify-store-intel-actor",
+  "ats-jobs-intel-actor",
+  "app-store-intel-actor",
+  "workday-smartrecruiters-ats-actor",
+  "google-play-intel-actor",
+]);
+
+export const PENDING_ACTOR_SLUGS = Object.freeze([
+  "woocommerce-store-intel-actor",
+  "bluesky-social-intel-actor",
+  "hacker-news-intel-actor",
+  "apple-podcasts-intel-actor",
+  "steam-games-intel-actor",
+]);
+
+export const ALLOWED_ACTOR_SLUGS = Object.freeze([
+  ...LIVE_ACTOR_SLUGS,
+  ...PENDING_ACTOR_SLUGS,
+]);
+
+export const ACTOR_METADATA = Object.freeze({
+  "shopify-store-intel-actor": {
+    slug: "shopify-store-intel-actor",
+    name: "Shopify Store Leads & Tech Stack",
+    suite: "ecommerce",
+    suites: ["ecommerce"],
+    status: "live",
+    storeUrl: `https://apify.com/${APIFY_PUBLISHER}/shopify-store-intel-actor?${APIFY_AFFILIATE_PARAM}`,
+    templatesUrl: N8N_TEMPLATES_URL,
+    pricingSummary: "$5.00/1K stores · $2.00/1K deep scan · $0.005 start",
+  },
+  "ats-jobs-intel-actor": {
+    slug: "ats-jobs-intel-actor",
+    name: "Greenhouse, Lever & Ashby ATS Jobs",
+    suite: "hiring",
+    suites: ["hiring"],
+    status: "live",
+    storeUrl: `https://apify.com/${APIFY_PUBLISHER}/ats-jobs-intel-actor?${APIFY_AFFILIATE_PARAM}`,
+    templatesUrl: N8N_TEMPLATES_URL,
+    pricingSummary: "$1.00/1K jobs · $0.005 start",
+  },
+  "app-store-intel-actor": {
+    slug: "app-store-intel-actor",
+    name: "Apple App Store Apps, Reviews & Charts",
+    suite: "mobile",
+    suites: ["mobile"],
+    status: "live",
+    storeUrl: `https://apify.com/${APIFY_PUBLISHER}/app-store-intel-actor?${APIFY_AFFILIATE_PARAM}`,
+    templatesUrl: N8N_TEMPLATES_URL,
+    pricingSummary: "$2.00/1K apps · $0.50/1K reviews · $0.005 start",
+  },
+  "workday-smartrecruiters-ats-actor": {
+    slug: "workday-smartrecruiters-ats-actor",
+    name: "Workday & SmartRecruiters Enterprise ATS",
+    suite: "hiring",
+    suites: ["hiring"],
+    status: "live",
+    storeUrl: `https://apify.com/${APIFY_PUBLISHER}/workday-smartrecruiters-ats-actor?${APIFY_AFFILIATE_PARAM}`,
+    templatesUrl: N8N_TEMPLATES_URL,
+    pricingSummary: "$1.50/1K jobs · $0.005 start",
+  },
+  "google-play-intel-actor": {
+    slug: "google-play-intel-actor",
+    name: "Google Play Store Apps, Search & Reviews",
+    suite: "mobile",
+    suites: ["mobile"],
+    status: "live",
+    storeUrl: `https://apify.com/${APIFY_PUBLISHER}/google-play-intel-actor?${APIFY_AFFILIATE_PARAM}`,
+    templatesUrl: N8N_TEMPLATES_URL,
+    pricingSummary: "$2.00/1K apps · $0.50/1K reviews · $0.005 start",
+  },
+  "woocommerce-store-intel-actor": {
+    slug: "woocommerce-store-intel-actor",
+    name: "WooCommerce & WordPress Store Intel",
+    suite: "ecommerce",
+    suites: ["ecommerce"],
+    status: "pending",
+    storeUrl: null,
+    templatesUrl: N8N_TEMPLATES_URL,
+    pricingSummary: "$5.00/1K stores · $2.00/1K deep scan · $0.005 start",
+  },
+  "bluesky-social-intel-actor": {
+    slug: "bluesky-social-intel-actor",
+    name: "Bluesky Profiles, Feeds & Threads",
+    suite: "social",
+    suites: ["social"],
+    status: "pending",
+    storeUrl: null,
+    templatesUrl: N8N_TEMPLATES_URL,
+    pricingSummary: "$0.50/1K posts · $1.00/1K profiles · $0.005 start",
+  },
+  "hacker-news-intel-actor": {
+    slug: "hacker-news-intel-actor",
+    name: "Hacker News & Who's Hiring Intel",
+    suite: "hiring",
+    suites: ["hiring", "social"],
+    status: "pending",
+    storeUrl: null,
+    templatesUrl: N8N_TEMPLATES_URL,
+    pricingSummary: "$0.50/1K stories/comments/Who's Hiring leads · $0.005 start",
+  },
+  "apple-podcasts-intel-actor": {
+    slug: "apple-podcasts-intel-actor",
+    name: "Apple Podcasts Shows & RSS Episodes",
+    suite: "podcasts",
+    suites: ["podcasts"],
+    status: "pending",
+    storeUrl: null,
+    templatesUrl: N8N_TEMPLATES_URL,
+    pricingSummary: "$2.00/1K shows · $0.50/1K episodes · $0.005 start",
+  },
+  "steam-games-intel-actor": {
+    slug: "steam-games-intel-actor",
+    name: "Steam Games, Deals & Live Players",
+    suite: "gaming",
+    suites: ["gaming"],
+    status: "pending",
+    storeUrl: null,
+    templatesUrl: N8N_TEMPLATES_URL,
+    pricingSummary: "$1.00/1K games + live player counts · $0.005 start",
+  },
+});
+
+export const RESOURCES = Object.freeze([
+  {
+    uri: "signal-feeds://llms.txt",
+    name: "Signal Feeds Hub llms.txt",
+    description: "LLM-readable overview of Signal Feeds Hub, suites, endpoints, and Apify Actors.",
+    mimeType: "text/plain",
+    hubPath: "/llms.txt",
+  },
+  {
+    uri: "signal-feeds://openapi.json",
+    name: "Signal Feeds Hub OpenAPI Spec",
+    description: "OpenAPI 3.1 specification for all Signal Feeds Hub HTTP endpoints.",
+    mimeType: "application/json",
+    hubPath: "/openapi.json",
+  },
+  {
+    uri: "signal-feeds://drops",
+    name: "Signal Feeds Live Drops Status",
+    description: "Current Cloudflare KV freshness, timestamps, and record counts across all 6 suites.",
+    mimeType: "application/json",
+    hubPath: "/api/v1/drops",
+  },
+]);
+
+export const TOOL_DEFINITIONS = Object.freeze([
+  {
+    name: "list_signal_actors",
+    description:
+      "List all 10 zero-login potent_armadillo_rf6 Apify Pay-Per-Event Actors from Signal Feeds Hub (5 live on Apify Store, 5 pending Store listing) with PPE pricing and links. Free, zero-config.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        suite: {
+          type: "string",
+          enum: [...ALLOWED_SUITES],
+          description: "Optional suite filter (ecommerce, hiring, mobile, social, podcasts, gaming).",
+        },
+        status: {
+          type: "string",
+          enum: [...ALLOWED_STATUSES],
+          description: "Optional listing status filter (live or pending).",
+        },
+      },
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "get_weekly_drops_status",
+    description:
+      "Inspect live Cloudflare KV freshness, timestamps, record counts, and source Actors across all 6 Signal Feeds suites. Free, zero-config.",
+    inputSchema: {
+      type: "object",
+      properties: {},
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "get_suite_sample",
+    description:
+      "Fetch live Cloudflare KV preview records (up to 5 items) for any of the 6 Signal Feeds suites in JSON or CSV format without an API key. Free, zero-config.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        suite: {
+          type: "string",
+          enum: [...ALLOWED_SUITES],
+          description: "Target suite (ecommerce, hiring, mobile, social, podcasts, gaming).",
+        },
+        format: {
+          type: "string",
+          enum: [...ALLOWED_FORMATS],
+          default: "json",
+          description: "Response format: json (default) or csv.",
+        },
+      },
+      required: ["suite"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "download_full_suite_drop",
+    description:
+      "Download the full weekly Signal Feeds dataset for a suite in JSON or CSV format. Requires SIGNAL_FEEDS_API_KEY.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        suite: {
+          type: "string",
+          enum: [...ALLOWED_SUITES],
+          description: "Target suite (ecommerce, hiring, mobile, social, podcasts, gaming).",
+        },
+        format: {
+          type: "string",
+          enum: [...ALLOWED_FORMATS],
+          default: "json",
+          description: "Response format: json (default) or csv.",
+        },
+      },
+      required: ["suite"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "run_apify_actor",
+    description:
+      "Run one of the 10 allow-listed potent_armadillo_rf6 zero-login Apify Pay-Per-Event Actors synchronously and return up to 100 clean dataset items. Requires APIFY_API_TOKEN.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        actorSlug: {
+          type: "string",
+          enum: [...ALLOWED_ACTOR_SLUGS],
+          description: "Allow-listed potent_armadillo_rf6 Actor slug (no publisher prefix).",
+        },
+        input: {
+          type: "object",
+          description: "JSON input object passed to the Apify Actor.",
+          additionalProperties: true,
+        },
+        limit: {
+          type: "integer",
+          minimum: 1,
+          maximum: 100,
+          default: 20,
+          description: "Maximum dataset items to return (1..100, default 20).",
+        },
+      },
+      required: ["actorSlug"],
+      additionalProperties: false,
+    },
+  },
+]);
+
+function isPlainObject(value) {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+function textResult(text, isError = false) {
+  return isError
+    ? { content: [{ type: "text", text }], isError: true }
+    : { content: [{ type: "text", text }] };
+}
+
+function jsonResult(payload, isError = false) {
+  return textResult(JSON.stringify(payload, null, 2), isError);
+}
+
+function rejectUnknownKeys(args, allowedKeys) {
+  const unknown = Object.keys(args).filter((k) => !allowedKeys.includes(k));
+  if (unknown.length > 0) {
+    return `Unexpected argument(s): ${unknown.join(", ")}. Allowed arguments: ${allowedKeys.length > 0 ? allowedKeys.join(", ") : "(none)"}.`;
+  }
+  return null;
+}
+
+function normalizeCatalogPayload(rawCatalog) {
+  const rawActors = Array.isArray(rawCatalog?.actors) ? rawCatalog.actors : [];
+  const normalizedActors = rawActors.map((actor) => {
+    const slug = actor.id ?? actor.slug ?? "";
+    const meta = ACTOR_METADATA[slug];
+    const status = actor.status ?? meta?.status ?? "pending";
+    const storeUrl =
+      status === "live"
+        ? (actor.storeUrl ?? meta?.storeUrl ?? `https://apify.com/${APIFY_PUBLISHER}/${slug}?${APIFY_AFFILIATE_PARAM}`)
+        : null;
+
+    return {
+      slug,
+      name: actor.name ?? meta?.name ?? slug,
+      suite: actor.suite ?? meta?.suite ?? null,
+      suites: Array.isArray(actor.suites) ? actor.suites : (meta?.suites ?? []),
+      status,
+      statusBadge: actor.statusBadge ?? (status === "live" ? "Live on Apify Store" : "Pending Store Listing"),
+      apifySlug: actor.apifySlug ?? `${APIFY_PUBLISHER}/${slug}`,
+      apifyRunSlug: actor.apifyRunSlug ?? `${APIFY_PUBLISHER}~${slug}`,
+      storeUrl,
+      templatesUrl: actor.templatesUrl ?? meta?.templatesUrl ?? N8N_TEMPLATES_URL,
+      pricingSummary: actor.pricingSummary ?? meta?.pricingSummary ?? null,
+      pricingEvents: Array.isArray(actor.pricingEvents) ? actor.pricingEvents : [],
+      summary: actor.summary ?? null,
+      highlights: Array.isArray(actor.highlights) ? actor.highlights : [],
+    };
+  });
+
+  return {
+    filters: rawCatalog?.filters ?? { suite: null, status: null },
+    summary: rawCatalog?.summary ?? {
+      actorsTotal: normalizedActors.length,
+      actorsPublic: normalizedActors.filter((a) => a.status === "live").length,
+      actorsPending: normalizedActors.filter((a) => a.status === "pending").length,
+    },
+    suites: Array.isArray(rawCatalog?.suites) ? rawCatalog.suites : [],
+    actors: normalizedActors,
+    feedPlans: Array.isArray(rawCatalog?.feedPlans) ? rawCatalog.feedPlans : [],
+  };
+}
+
+function formatSuiteActorPointers(suite) {
+  const matching = Object.values(ACTOR_METADATA).filter((a) => a.suites.includes(suite));
+  return matching
+    .map((actor) => {
+      if (actor.status === "live") {
+        return `- ${actor.slug} (Live on Apify Store): ${actor.storeUrl}`;
+      }
+      return `- ${actor.slug} (Pending Store Listing, workflow templates): ${actor.templatesUrl}`;
+    })
+    .join("\n");
+}
+
+function formatActorAccessPointer(actorSlug) {
+  const meta = ACTOR_METADATA[actorSlug];
+  if (!meta) {
+    return `Templates: ${N8N_TEMPLATES_URL}`;
+  }
+  if (meta.status === "live") {
+    return `Apify Store URL (Live): ${meta.storeUrl}`;
+  }
+  return `Status: Pending Apify Store Listing. Self-host or deploy via n8n/Actor templates: ${meta.templatesUrl}`;
+}
+
+/**
+ * Execute a validated MCP tool call.
+ * @param {string} toolName
+ * @param {Record<string, unknown>} args
+ * @param {ReturnType<import("./client.mjs").createSignalFeedsClient>} client
+ */
+export async function executeTool(toolName, args, client) {
+  if (!isPlainObject(args)) {
+    return textResult("Tool arguments must be a JSON object.", true);
+  }
+
+  try {
+    switch (toolName) {
+      case "list_signal_actors": {
+        const keyErr = rejectUnknownKeys(args, ["suite", "status"]);
+        if (keyErr) {
+          return textResult(keyErr, true);
+        }
+
+        const suite = args.suite ?? null;
+        const status = args.status ?? null;
+
+        if (suite !== null && (typeof suite !== "string" || !ALLOWED_SUITES.includes(suite))) {
+          return textResult(`Invalid 'suite'. Must be one of: ${ALLOWED_SUITES.join(", ")}.`, true);
+        }
+        if (status !== null && (typeof status !== "string" || !ALLOWED_STATUSES.includes(status))) {
+          return textResult(`Invalid 'status'. Must be one of: ${ALLOWED_STATUSES.join(", ")}.`, true);
+        }
+
+        const catalog = await client.getCatalog({ suite, status });
+        return jsonResult(normalizeCatalogPayload(catalog));
+      }
+
+      case "get_weekly_drops_status": {
+        const keyErr = rejectUnknownKeys(args, []);
+        if (keyErr) {
+          return textResult(keyErr, true);
+        }
+        const drops = await client.getDrops();
+        return jsonResult(drops);
+      }
+
+      case "get_suite_sample": {
+        const keyErr = rejectUnknownKeys(args, ["suite", "format"]);
+        if (keyErr) {
+          return textResult(keyErr, true);
+        }
+        const suite = args.suite;
+        const format = args.format ?? "json";
+
+        if (typeof suite !== "string" || !ALLOWED_SUITES.includes(suite)) {
+          return textResult(`Invalid or missing 'suite'. Must be one of: ${ALLOWED_SUITES.join(", ")}.`, true);
+        }
+        if (typeof format !== "string" || !ALLOWED_FORMATS.includes(format)) {
+          return textResult(`Invalid 'format'. Must be one of: ${ALLOWED_FORMATS.join(", ")}.`, true);
+        }
+
+        const sample = await client.getSample(suite, format);
+        if (format === "csv" || typeof sample === "string") {
+          return textResult(String(sample));
+        }
+        return jsonResult(sample);
+      }
+
+      case "download_full_suite_drop": {
+        const keyErr = rejectUnknownKeys(args, ["suite", "format"]);
+        if (keyErr) {
+          return textResult(keyErr, true);
+        }
+        const suite = args.suite;
+        const format = args.format ?? "json";
+
+        if (typeof suite !== "string" || !ALLOWED_SUITES.includes(suite)) {
+          return textResult(`Invalid or missing 'suite'. Must be one of: ${ALLOWED_SUITES.join(", ")}.`, true);
+        }
+        if (typeof format !== "string" || !ALLOWED_FORMATS.includes(format)) {
+          return textResult(`Invalid 'format'. Must be one of: ${ALLOWED_FORMATS.join(", ")}.`, true);
+        }
+
+        if (!client.hasApiKey()) {
+          const hubLink = client.hubUrl || DEFAULT_HUB_PUBLIC_URL;
+          const actorPointers = formatSuiteActorPointers(suite);
+          return textResult(
+            [
+              `SIGNAL_FEEDS_API_KEY is not set, so full suite downloads cannot be authenticated.`,
+              `To download the full '${suite}' weekly drop:`,
+              `1. Subscribe or obtain an API key at ${hubLink} and set SIGNAL_FEEDS_API_KEY in your MCP client config.`,
+              `2. Or run the underlying zero-login Actor directly on Apify (Pay-Per-Event):`,
+              actorPointers,
+              `Tip: Use get_suite_sample(suite="${suite}") right now for free live preview records without a key.`,
+            ].join("\n"),
+            true
+          );
+        }
+
+        const data = await client.downloadSuite(suite, format);
+        if (format === "csv" || typeof data === "string") {
+          return textResult(String(data));
+        }
+        return jsonResult(data);
+      }
+
+      case "run_apify_actor": {
+        const keyErr = rejectUnknownKeys(args, ["actorSlug", "input", "limit"]);
+        if (keyErr) {
+          return textResult(keyErr, true);
+        }
+        const actorSlug = args.actorSlug;
+        const input = args.input ?? {};
+        const limit = args.limit ?? 20;
+
+        if (typeof actorSlug !== "string" || !ALLOWED_ACTOR_SLUGS.includes(actorSlug)) {
+          return textResult(
+            `Disallowed or unknown 'actorSlug'. Only the 10 potent_armadillo_rf6 Actors are permitted: ${ALLOWED_ACTOR_SLUGS.join(", ")}.`,
+            true
+          );
+        }
+        if (!isPlainObject(input)) {
+          return textResult("Invalid 'input': must be a plain JSON object.", true);
+        }
+        if (!Number.isInteger(limit) || limit < 1 || limit > 100) {
+          return textResult("Invalid 'limit': must be an integer between 1 and 100.", true);
+        }
+
+        if (!client.hasApifyToken()) {
+          return textResult(
+            [
+              `APIFY_API_TOKEN is not set, so Actor '${APIFY_PUBLISHER}/${actorSlug}' cannot be executed via API.`,
+              `Set APIFY_API_TOKEN in your MCP server environment to run this Actor synchronously via MCP.`,
+              formatActorAccessPointer(actorSlug),
+              `Pricing: ${ACTOR_METADATA[actorSlug].pricingSummary}`,
+            ].join("\n"),
+            true
+          );
+        }
+
+        const actorRunSlug = `${APIFY_PUBLISHER}~${actorSlug}`;
+        const items = await client.runApifyActor(actorRunSlug, { input, limit });
+        return jsonResult({
+          actor: `${APIFY_PUBLISHER}/${actorSlug}`,
+          limit,
+          itemCount: Array.isArray(items) ? items.length : null,
+          items,
+        });
+      }
+
+      default:
+        return textResult(`Unknown tool '${toolName}'.`, true);
+    }
+  } catch (err) {
+    return textResult(redactSecrets(err), true);
+  }
+}
+
+/**
+ * Read a known MCP resource URI from Signal Feeds Hub.
+ * @param {string} uri
+ * @param {ReturnType<import("./client.mjs").createSignalFeedsClient>} client
+ */
+export async function readResourceByUri(uri, client) {
+  const resource = RESOURCES.find((r) => r.uri === uri);
+  if (!resource) {
+    return null;
+  }
+
+  const res = await client.fetchHubResource(resource.hubPath);
+  return {
+    contents: [
+      {
+        uri: resource.uri,
+        mimeType: resource.mimeType,
+        text: res.text,
+      },
+    ],
+  };
+}

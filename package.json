@@ -1,0 +1,44 @@
+{
+  "name": "signal-feeds-mcp",
+  "version": "1.0.0",
+  "description": "Zero-dependency Node.js ESM MCP stdio server for Signal Feeds Hub and potent_armadillo_rf6 Apify Actors.",
+  "type": "module",
+  "main": "./src/protocol.mjs",
+  "exports": {
+    ".": "./src/protocol.mjs",
+    "./client": "./src/client.mjs",
+    "./tools": "./src/tools.mjs"
+  },
+  "bin": {
+    "signal-feeds-mcp": "./bin/signal-feeds-mcp.mjs"
+  },
+  "files": [
+    "bin/",
+    "src/",
+    "LICENSE",
+    "README.md"
+  ],
+  "scripts": {
+    "start": "node ./bin/signal-feeds-mcp.mjs",
+    "check": "node --check bin/signal-feeds-mcp.mjs src/client.mjs src/protocol.mjs src/tools.mjs test/mcp.test.mjs",
+    "test": "node --test test/mcp.test.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "apify",
+    "signal-feeds",
+    "stdio",
+    "ai-agents"
+  ],
+  "author": "Randy Salars",
+  "license": "MIT",
+  "homepage": "https://signal-feeds-hub.randy-232.workers.dev",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/randysalars/signal-feeds-mcp.git"
+  }
+}
