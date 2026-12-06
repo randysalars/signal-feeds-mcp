@@ -2,7 +2,7 @@ export const DEFAULT_HUB_URL = "https://signal-feeds-hub.randy-232.workers.dev";
 export const DEFAULT_APIFY_API_URL = "https://api.apify.com";
 export const DEFAULT_TIMEOUT_MS = 30_000;
 export const DEFAULT_MAX_RESPONSE_BYTES = 5 * 1024 * 1024;
-export const USER_AGENT = "signal-feeds-mcp/1.1.0";
+export const USER_AGENT = "signal-feeds-mcp/1.2.0";
 
 /**
  * Error thrown by the Signal Feeds HTTP client with secrets redacted.

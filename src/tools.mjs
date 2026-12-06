@@ -14,6 +14,9 @@ export const ALLOWED_SUITES = Object.freeze([
   "gaming",
   "funding",
   "devtools",
+  "startups",
+  "govcon",
+  "packages",
 ]);
 
 export const ALLOWED_STATUSES = Object.freeze(["live", "pending"]);
@@ -35,6 +38,9 @@ export const PENDING_ACTOR_SLUGS = Object.freeze([
   "steam-games-intel-actor",
   "sec-form-d-intel-actor",
   "github-repo-intel-actor",
+  "yc-companies-intel-actor",
+  "usaspending-contracts-intel-actor",
+  "package-registry-intel-actor",
 ]);
 
 export const ALLOWED_ACTOR_SLUGS = Object.freeze([
@@ -163,6 +169,36 @@ export const ACTOR_METADATA = Object.freeze({
     templatesUrl: N8N_TEMPLATES_URL,
     pricingSummary: "$2.00/1K repos · $1.00/1K maintainers · $0.005 start",
   },
+  "yc-companies-intel-actor": {
+    slug: "yc-companies-intel-actor",
+    name: "Y Combinator Startups & Hiring Directory Intel",
+    suite: "startups",
+    suites: ["startups"],
+    status: "pending",
+    storeUrl: null,
+    templatesUrl: N8N_TEMPLATES_URL,
+    pricingSummary: "$2.00/1K companies · $0.005 start",
+  },
+  "usaspending-contracts-intel-actor": {
+    slug: "usaspending-contracts-intel-actor",
+    name: "US Federal Contracts & GovCon Awards Intel",
+    suite: "govcon",
+    suites: ["govcon"],
+    status: "pending",
+    storeUrl: null,
+    templatesUrl: N8N_TEMPLATES_URL,
+    pricingSummary: "$5.00/1K awards · $0.005 start",
+  },
+  "package-registry-intel-actor": {
+    slug: "package-registry-intel-actor",
+    name: "npm & PyPI Package Adoption & Maintainer Intel",
+    suite: "packages",
+    suites: ["packages"],
+    status: "pending",
+    storeUrl: null,
+    templatesUrl: N8N_TEMPLATES_URL,
+    pricingSummary: "$2.00/1K packages · $0.005 start",
+  },
 });
 
 export const RESOURCES = Object.freeze([
@@ -183,7 +219,7 @@ export const RESOURCES = Object.freeze([
   {
     uri: "signal-feeds://drops",
     name: "Signal Feeds Live Drops Status",
-    description: "Current Cloudflare KV freshness, timestamps, and record counts across all 8 suites.",
+    description: "Current Cloudflare KV freshness, timestamps, and record counts across all 11 suites.",
     mimeType: "application/json",
     hubPath: "/api/v1/drops",
   },
@@ -193,14 +229,14 @@ export const TOOL_DEFINITIONS = Object.freeze([
   {
     name: "list_signal_actors",
     description:
-      "List all 12 zero-login potent_armadillo_rf6 Apify Pay-Per-Event Actors from Signal Feeds Hub (5 live on Apify Store, 7 pending Store listing) with PPE pricing and links. Free, zero-config.",
+      "List all 15 zero-login potent_armadillo_rf6 Apify Pay-Per-Event Actors from Signal Feeds Hub (5 live on Apify Store, 10 pending Store listing) with PPE pricing and links. Free, zero-config.",
     inputSchema: {
       type: "object",
       properties: {
         suite: {
           type: "string",
           enum: [...ALLOWED_SUITES],
-          description: "Optional suite filter (ecommerce, hiring, mobile, social, podcasts, gaming, funding, devtools).",
+          description: "Optional suite filter (ecommerce, hiring, mobile, social, podcasts, gaming, funding, devtools, startups, govcon, packages).",
         },
         status: {
           type: "string",
@@ -214,7 +250,7 @@ export const TOOL_DEFINITIONS = Object.freeze([
   {
     name: "get_weekly_drops_status",
     description:
-      "Inspect live Cloudflare KV freshness, timestamps, record counts, and source Actors across all 8 Signal Feeds suites. Free, zero-config.",
+      "Inspect live Cloudflare KV freshness, timestamps, record counts, and source Actors across all 11 Signal Feeds suites. Free, zero-config.",
     inputSchema: {
       type: "object",
       properties: {},
@@ -224,14 +260,14 @@ export const TOOL_DEFINITIONS = Object.freeze([
   {
     name: "get_suite_sample",
     description:
-      "Fetch live Cloudflare KV preview records (up to 5 items) for any of the 8 Signal Feeds suites in JSON or CSV format without an API key. Free, zero-config.",
+      "Fetch live Cloudflare KV preview records (up to 5 items) for any of the 11 Signal Feeds suites in JSON or CSV format without an API key. Free, zero-config.",
     inputSchema: {
       type: "object",
       properties: {
         suite: {
           type: "string",
           enum: [...ALLOWED_SUITES],
-          description: "Target suite (ecommerce, hiring, mobile, social, podcasts, gaming, funding, devtools).",
+          description: "Target suite (ecommerce, hiring, mobile, social, podcasts, gaming, funding, devtools, startups, govcon, packages).",
         },
         format: {
           type: "string",
@@ -254,7 +290,7 @@ export const TOOL_DEFINITIONS = Object.freeze([
         suite: {
           type: "string",
           enum: [...ALLOWED_SUITES],
-          description: "Target suite (ecommerce, hiring, mobile, social, podcasts, gaming, funding, devtools).",
+          description: "Target suite (ecommerce, hiring, mobile, social, podcasts, gaming, funding, devtools, startups, govcon, packages).",
         },
         format: {
           type: "string",
@@ -270,7 +306,7 @@ export const TOOL_DEFINITIONS = Object.freeze([
   {
     name: "run_apify_actor",
     description:
-      "Run one of the 12 allow-listed potent_armadillo_rf6 zero-login Apify Pay-Per-Event Actors synchronously and return up to 100 clean dataset items. Requires APIFY_API_TOKEN.",
+      "Run one of the 15 allow-listed potent_armadillo_rf6 zero-login Apify Pay-Per-Event Actors synchronously and return up to 100 clean dataset items. Requires APIFY_API_TOKEN.",
     inputSchema: {
       type: "object",
       properties: {
@@ -498,7 +534,7 @@ export async function executeTool(toolName, args, client) {
 
         if (typeof actorSlug !== "string" || !ALLOWED_ACTOR_SLUGS.includes(actorSlug)) {
           return textResult(
-            `Disallowed or unknown 'actorSlug'. Only the 12 potent_armadillo_rf6 Actors are permitted: ${ALLOWED_ACTOR_SLUGS.join(", ")}.`,
+            `Disallowed or unknown 'actorSlug'. Only the 15 potent_armadillo_rf6 Actors are permitted: ${ALLOWED_ACTOR_SLUGS.join(", ")}.`,
             true
           );
         }

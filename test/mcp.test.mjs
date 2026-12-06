@@ -49,6 +49,9 @@ function makeMockActors() {
       "steam-games-intel-actor": ["gaming"],
       "sec-form-d-intel-actor": ["funding"],
       "github-repo-intel-actor": ["devtools"],
+      "yc-companies-intel-actor": ["startups"],
+      "usaspending-contracts-intel-actor": ["govcon"],
+      "package-registry-intel-actor": ["packages"],
     };
     const suites = suiteMap[slug];
     return {
@@ -104,7 +107,7 @@ async function startMockServer() {
           summary: {
             actorsTotal: actors.length,
             actorsPublic: 5,
-            actorsPending: 7,
+            actorsPending: 10,
           },
           suites: ALLOWED_SUITES.map((id) => ({ id })),
           actors: filtered,
@@ -361,7 +364,7 @@ test("tools implement all 5 MCP tools, allow-lists, and truthful no-token guidan
     apifyBaseUrl: mock.baseUrl,
   });
 
-  // Allow-list constants cover all 8 suites and 12 Actors (5 live, 7 pending)
+  // Allow-list constants cover all 11 suites and 15 Actors (5 live, 10 pending)
   assert.deepEqual(ALLOWED_SUITES, [
     "ecommerce",
     "hiring",
@@ -371,22 +374,28 @@ test("tools implement all 5 MCP tools, allow-lists, and truthful no-token guidan
     "gaming",
     "funding",
     "devtools",
+    "startups",
+    "govcon",
+    "packages",
   ]);
   assert.equal(LIVE_ACTOR_SLUGS.length, 5);
-  assert.equal(PENDING_ACTOR_SLUGS.length, 7);
-  assert.equal(ALLOWED_ACTOR_SLUGS.length, 12);
+  assert.equal(PENDING_ACTOR_SLUGS.length, 10);
+  assert.equal(ALLOWED_ACTOR_SLUGS.length, 15);
   assert.equal(ALLOWED_ACTOR_SLUGS.includes("sec-form-d-intel-actor"), true);
   assert.equal(ALLOWED_ACTOR_SLUGS.includes("github-repo-intel-actor"), true);
+  assert.equal(ALLOWED_ACTOR_SLUGS.includes("yc-companies-intel-actor"), true);
+  assert.equal(ALLOWED_ACTOR_SLUGS.includes("usaspending-contracts-intel-actor"), true);
+  assert.equal(ALLOWED_ACTOR_SLUGS.includes("package-registry-intel-actor"), true);
 
   // 1. list_signal_actors
   const allActorsRes = await executeTool("list_signal_actors", {}, unauthClient);
   assert.equal(allActorsRes.isError, undefined);
   const allCatalog = JSON.parse(allActorsRes.content[0].text);
-  assert.equal(allCatalog.actors.length, 12);
+  assert.equal(allCatalog.actors.length, 15);
   const liveActors = allCatalog.actors.filter((a) => a.status === "live");
   const pendingActors = allCatalog.actors.filter((a) => a.status === "pending");
   assert.equal(liveActors.length, 5);
-  assert.equal(pendingActors.length, 7);
+  assert.equal(pendingActors.length, 10);
   for (const a of liveActors) {
     assert.ok(a.storeUrl.endsWith("?fpr=wn3iw2"));
   }
@@ -405,6 +414,17 @@ test("tools implement all 5 MCP tools, allow-lists, and truthful no-token guidan
   assert.equal(devtoolsCatalog.actors.length, 1);
   assert.equal(devtoolsCatalog.actors[0].slug, "github-repo-intel-actor");
 
+  for (const [suite, expectedSlug] of [
+    ["startups", "yc-companies-intel-actor"],
+    ["govcon", "usaspending-contracts-intel-actor"],
+    ["packages", "package-registry-intel-actor"],
+  ]) {
+    const suiteRes = await executeTool("list_signal_actors", { suite }, unauthClient);
+    const suiteCatalog = JSON.parse(suiteRes.content[0].text);
+    assert.equal(suiteCatalog.actors.length, 1);
+    assert.equal(suiteCatalog.actors[0].slug, expectedSlug);
+  }
+
   const filteredRes = await executeTool("list_signal_actors", { suite: "hiring", status: "pending" }, unauthClient);
   const filteredCatalog = JSON.parse(filteredRes.content[0].text);
   assert.equal(filteredCatalog.actors.length, 1);
@@ -417,23 +437,24 @@ test("tools implement all 5 MCP tools, allow-lists, and truthful no-token guidan
   const dropsRes = await executeTool("get_weekly_drops_status", {}, unauthClient);
   assert.equal(dropsRes.isError, undefined);
   const dropsData = JSON.parse(dropsRes.content[0].text);
-  assert.equal(Object.keys(dropsData.drops).length, 8);
+  assert.equal(Object.keys(dropsData.drops).length, 11);
   assert.equal(dropsData.drops.ecommerce.mode, "live_kv");
   assert.equal(dropsData.drops.funding.mode, "live_kv");
   assert.equal(dropsData.drops.devtools.mode, "live_kv");
+  assert.equal(dropsData.drops.startups.mode, "live_kv");
+  assert.equal(dropsData.drops.govcon.mode, "live_kv");
+  assert.equal(dropsData.drops.packages.mode, "live_kv");
 
-  // 3. get_suite_sample (JSON and CSV across suites including funding & devtools)
+  // 3. get_suite_sample (JSON and CSV across suites including funding, devtools, startups, govcon & packages)
   const sampleJsonRes = await executeTool("get_suite_sample", { suite: "ecommerce" }, unauthClient);
   assert.equal(sampleJsonRes.isError, undefined);
   assert.equal(JSON.parse(sampleJsonRes.content[0].text).suite, "ecommerce");
 
-  const fundingSampleRes = await executeTool("get_suite_sample", { suite: "funding" }, unauthClient);
-  assert.equal(fundingSampleRes.isError, undefined);
-  assert.equal(JSON.parse(fundingSampleRes.content[0].text).suite, "funding");
-
-  const devtoolsSampleRes = await executeTool("get_suite_sample", { suite: "devtools" }, unauthClient);
-  assert.equal(devtoolsSampleRes.isError, undefined);
-  assert.equal(JSON.parse(devtoolsSampleRes.content[0].text).suite, "devtools");
+  for (const suite of ["funding", "devtools", "startups", "govcon", "packages"]) {
+    const suiteSampleRes = await executeTool("get_suite_sample", { suite }, unauthClient);
+    assert.equal(suiteSampleRes.isError, undefined);
+    assert.equal(JSON.parse(suiteSampleRes.content[0].text).suite, suite);
+  }
 
   const sampleCsvRes = await executeTool("get_suite_sample", { suite: "gaming", format: "csv" }, unauthClient);
   assert.equal(sampleCsvRes.isError, undefined);
@@ -462,7 +483,14 @@ test("tools implement all 5 MCP tools, allow-lists, and truthful no-token guidan
   assert.equal(noTokenLiveRes.isError, true);
   assert.match(noTokenLiveRes.content[0].text, /https:\/\/apify\.com\/potent_armadillo_rf6\/shopify-store-intel-actor\?fpr=wn3iw2/);
 
-  for (const pendingSlug of ["steam-games-intel-actor", "sec-form-d-intel-actor", "github-repo-intel-actor"]) {
+  for (const pendingSlug of [
+    "steam-games-intel-actor",
+    "sec-form-d-intel-actor",
+    "github-repo-intel-actor",
+    "yc-companies-intel-actor",
+    "usaspending-contracts-intel-actor",
+    "package-registry-intel-actor",
+  ]) {
     const noTokenPendingRes = await executeTool("run_apify_actor", { actorSlug: pendingSlug }, unauthClient);
     assert.equal(noTokenPendingRes.isError, true);
     assert.match(noTokenPendingRes.content[0].text, /Pending Apify Store Listing/);
@@ -495,7 +523,13 @@ test("tools implement all 5 MCP tools, allow-lists, and truthful no-token guidan
   assert.equal(runPayload.items[0].clean, "true");
   assert.deepEqual(runPayload.items[0].receivedInput, { companies: ["vercel"] });
 
-  for (const newSlug of ["sec-form-d-intel-actor", "github-repo-intel-actor"]) {
+  for (const newSlug of [
+    "sec-form-d-intel-actor",
+    "github-repo-intel-actor",
+    "yc-companies-intel-actor",
+    "usaspending-contracts-intel-actor",
+    "package-registry-intel-actor",
+  ]) {
     const runNew = await executeTool(
       "run_apify_actor",
       { actorSlug: newSlug, input: { maxItems: 5 }, limit: 5 },
@@ -528,7 +562,7 @@ test("protocol frame parser and JSON-RPC error codes comply with MCP spec", asyn
   t.after(() => mock.close());
 
   const client = createSignalFeedsClient({ hubUrl: mock.baseUrl, apifyBaseUrl: mock.baseUrl });
-  const handler = createMcpHandler({ client, version: "1.1.0" });
+  const handler = createMcpHandler({ client, version: "1.2.0" });
 
   // Framing parser: split Content-Length with multi-byte UTF-8 + NDJSON
   const frames = [];
@@ -578,15 +612,15 @@ test("protocol frame parser and JSON-RPC error codes comply with MCP spec", asyn
 test("CLI flags (--version, --help, invalid arg) behave cleanly", async () => {
   const versionRun = await runCli(["--version"]);
   assert.equal(versionRun.code, 0);
-  assert.equal(versionRun.stdout.toString("utf8"), "signal-feeds-mcp 1.1.0\n");
+  assert.equal(versionRun.stdout.toString("utf8"), "signal-feeds-mcp 1.2.0\n");
   assert.equal(versionRun.stderr, "");
 
   const helpRun = await runCli(["--help"]);
   assert.equal(helpRun.code, 0);
   const helpText = helpRun.stdout.toString("utf8");
-  assert.match(helpText, /signal-feeds-mcp v1\.1\.0/);
-  assert.match(helpText, /12 Actors/);
-  assert.match(helpText, /8 suites/);
+  assert.match(helpText, /signal-feeds-mcp v1\.2\.0/);
+  assert.match(helpText, /15 Actors/);
+  assert.match(helpText, /11 suites/);
   assert.match(helpText, /https:\/\/signal-feeds-hub\.randy-232\.workers\.dev\/mcp/);
   assert.match(helpText, /SIGNAL_FEEDS_HUB_URL/);
   assert.match(helpText, /list_signal_actors/);
@@ -641,7 +675,7 @@ test("spawned stdio server handles full newline-delimited JSON MCP session", asy
   assert.equal(lines[0].id, 1);
   assert.equal(lines[0].result.protocolVersion, "2024-11-05");
   assert.equal(lines[0].result.serverInfo.name, "signal-feeds-mcp");
-  assert.equal(lines[0].result.serverInfo.version, "1.1.0");
+  assert.equal(lines[0].result.serverInfo.version, "1.2.0");
   assert.deepEqual(lines[1].result, {});
   assert.equal(lines[2].result.tools.length, TOOL_DEFINITIONS.length);
 

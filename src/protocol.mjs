@@ -7,7 +7,7 @@ import {
 } from "./tools.mjs";
 
 export const SERVER_NAME = "signal-feeds-mcp";
-export const DEFAULT_SERVER_VERSION = "1.1.0";
+export const DEFAULT_SERVER_VERSION = "1.2.0";
 export const SUPPORTED_PROTOCOL_VERSIONS = Object.freeze([
   "2025-03-26",
   "2024-11-05",

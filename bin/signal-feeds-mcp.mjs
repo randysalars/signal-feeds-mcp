@@ -8,9 +8,9 @@ function loadPackageVersion() {
   try {
     const pkgPath = new URL("../package.json", import.meta.url);
     const pkg = JSON.parse(readFileSync(pkgPath, "utf8"));
-    return typeof pkg.version === "string" ? pkg.version : "1.1.0";
+    return typeof pkg.version === "string" ? pkg.version : "1.2.0";
   } catch {
-    return "1.1.0";
+    return "1.2.0";
   }
 }
 
@@ -32,8 +32,8 @@ function printHelp(version) {
     "  APIFY_API_TOKEN        Optional Apify API token for run_apify_actor",
     "",
     "MCP TOOLS:",
-    "  list_signal_actors       List 12 Actors (5 live, 7 pending) & PPE pricing (free)",
-    "  get_weekly_drops_status  Check Cloudflare KV freshness & counts across 8 suites (free)",
+    "  list_signal_actors       List 15 Actors (5 live, 10 pending) & PPE pricing (free)",
+    "  get_weekly_drops_status  Check Cloudflare KV freshness & counts across 11 suites (free)",
     "  get_suite_sample         Fetch live KV preview records in JSON/CSV (free)",
     "  download_full_suite_drop Download full suite drop (requires SIGNAL_FEEDS_API_KEY)",
     "  run_apify_actor          Run allow-listed Actor synchronously (requires APIFY_API_TOKEN)",
