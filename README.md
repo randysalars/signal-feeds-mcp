@@ -1,13 +1,35 @@
 # signal-feeds-mcp
 
-Zero-dependency Node.js ESM [Model Context Protocol (MCP)](https://modelcontextprotocol.io) stdio server connecting AI agents (Claude Desktop, Cursor, Windsurf, VS Code, Gemini CLI) directly to [Signal Feeds Hub](https://signal-feeds-hub.randy-232.workers.dev) and the 10 zero-login `potent_armadillo_rf6` Apify Pay-Per-Event Actors.
+Zero-dependency Node.js ESM [Model Context Protocol (MCP)](https://modelcontextprotocol.io) stdio server (and companion guide to the zero-install Remote Streamable HTTP MCP endpoint) connecting AI agents (Claude Desktop, Claude.ai, Cursor, Windsurf, VS Code, Gemini CLI, n8n, Zapier, Smithery) directly to [Signal Feeds Hub](https://signal-feeds-hub.randy-232.workers.dev) and the 12 zero-login `potent_armadillo_rf6` Apify Pay-Per-Event Actors across 8 intelligence suites.
 
+- **Two transport options**: zero-install Remote Streamable HTTP MCP (`https://signal-feeds-hub.randy-232.workers.dev/mcp`) OR local stdio via `npx -y github:randysalars/signal-feeds-mcp`
 - **Zero runtime dependencies** (Node.js `>=18` built-ins only)
 - **Dual stdio framing**: supports both newline-delimited JSON and `Content-Length` framed LSP/MCP stdio messages
-- **Zero-config discovery**: `list_signal_actors`, `get_weekly_drops_status`, and `get_suite_sample` work out of the box with no API keys
-- **Strict allow-lists**: `run_apify_actor` permits only the 10 `potent_armadillo_rf6` Actor slugs (1–100 item cap) and never leaks tokens in logs or error messages
+- **Zero-config discovery**: `list_signal_actors`, `get_weekly_drops_status`, and `get_suite_sample` work out of the box across all 8 suites (`ecommerce`, `hiring`, `mobile`, `social`, `podcasts`, `gaming`, `funding`, `devtools`) with no API keys
+- **Strict allow-lists**: `run_apify_actor` permits only the 12 `potent_armadillo_rf6` Actor slugs (1–100 item cap) and never leaks tokens in logs or error messages
 
-## Quick Start
+## Option 1: Zero-Install Remote Streamable HTTP MCP
+
+For remote-capable MCP clients (**Claude.ai**, **Cursor Remote**, **n8n**, **Zapier**, **Smithery**, and custom HTTP clients), connect directly with zero local installation:
+
+- **Endpoint URL**: `https://signal-feeds-hub.randy-232.workers.dev/mcp`
+- **Transport**: Streamable HTTP (`POST` JSON-RPC 2.0 with CORS)
+- **Public tools**: `list_signal_actors`, `get_weekly_drops_status`, `get_suite_sample`, plus resources (`signal-feeds://llms.txt`, `signal-feeds://openapi.json`, `signal-feeds://drops`)
+- **Subscriber tool**: `download_full_suite_drop` (pass `Authorization: Bearer <key>` or `X-API-Key: <key>`)
+
+```json
+{
+  "mcpServers": {
+    "signal-feeds-remote": {
+      "url": "https://signal-feeds-hub.randy-232.workers.dev/mcp"
+    }
+  }
+}
+```
+
+> Need `run_apify_actor` (running Actors directly with your `APIFY_API_TOKEN`) or a local stdio process? Use **Option 2** below.
+
+## Option 2: Local Stdio Quick Start (`npx`)
 
 Run directly via GitHub with `npx`:
 
@@ -140,11 +162,11 @@ node bin/signal-feeds-mcp.mjs --help
 
 | Tool | Auth Required | Description |
 | --- | --- | --- |
-| `list_signal_actors` | None (free) | Queries `GET /api/v1/catalog` with optional `suite` (`ecommerce`, `hiring`, `mobile`, `social`, `podcasts`, `gaming`) and `status` (`live`, `pending`) filters. |
-| `get_weekly_drops_status` | None (free) | Queries `GET /api/v1/drops` to report Cloudflare KV freshness, timestamps, record counts, and source Actors across all 6 suites. |
+| `list_signal_actors` | None (free) | Queries `GET /api/v1/catalog` with optional `suite` (`ecommerce`, `hiring`, `mobile`, `social`, `podcasts`, `gaming`, `funding`, `devtools`) and `status` (`live`, `pending`) filters. |
+| `get_weekly_drops_status` | None (free) | Queries `GET /api/v1/drops` to report Cloudflare KV freshness, timestamps, record counts, and source Actors across all 8 suites. |
 | `get_suite_sample` | None (free) | Queries `GET /api/v1/samples/{suite}?format={json\|csv}` for live KV preview records (up to 5 items) in JSON or CSV. |
 | `download_full_suite_drop` | `SIGNAL_FEEDS_API_KEY` | Queries `GET /api/v1/downloads/{suite}?format={json\|csv}` with `X-API-Key`. If unset, returns setup instructions for Signal Feeds Hub and direct Actor links. |
-| `run_apify_actor` | `APIFY_API_TOKEN` | Calls `POST https://api.apify.com/v2/acts/potent_armadillo_rf6~{actorSlug}/run-sync-get-dataset-items?clean=true&limit={limit}` for the 10 allow-listed Actors (`limit` 1..100, default 20). |
+| `run_apify_actor` | `APIFY_API_TOKEN` | Calls `POST https://api.apify.com/v2/acts/potent_armadillo_rf6~{actorSlug}/run-sync-get-dataset-items?clean=true&limit={limit}` for the 12 allow-listed Actors (`limit` 1..100, default 20). |
 
 ## MCP Resources
 
@@ -154,9 +176,9 @@ node bin/signal-feeds-mcp.mjs --help
 | `signal-feeds://openapi.json` | `/openapi.json` | `application/json` |
 | `signal-feeds://drops` | `/api/v1/drops` | `application/json` |
 
-## Actor Catalog (5 Live Apify Actors / 5 Pending Store Listing)
+## Actor Catalog (5 Live Apify Actors / 7 Pending Store Listing)
 
-All 10 Actors run under publisher `potent_armadillo_rf6` with zero-login public sources and Pay-Per-Event (PPE) pricing.
+All 12 Actors run under publisher `potent_armadillo_rf6` with zero-login public sources and Pay-Per-Event (PPE) pricing.
 
 | Actor Slug | Suite(s) | Status | PPE Pricing | Access Link |
 | --- | --- | --- | --- | --- |
@@ -170,10 +192,13 @@ All 10 Actors run under publisher `potent_armadillo_rf6` with zero-login public 
 | `hacker-news-intel-actor` | `hiring`, `social` | Pending Store Listing | `$0.50/1K items · $0.005 start` | [Workflow Templates](https://github.com/randysalars/apify-n8n-templates) |
 | `apple-podcasts-intel-actor` | `podcasts` | Pending Store Listing | `$2.00/1K shows · $0.50/1K episodes · $0.005 start` | [Workflow Templates](https://github.com/randysalars/apify-n8n-templates) |
 | `steam-games-intel-actor` | `gaming` | Pending Store Listing | `$1.00/1K games + live player counts · $0.005 start` | [Workflow Templates](https://github.com/randysalars/apify-n8n-templates) |
+| `sec-form-d-intel-actor` | `funding` | Pending Store Listing | `$5.00/1K filings · $0.005 start` | [Workflow Templates](https://github.com/randysalars/apify-n8n-templates) |
+| `github-repo-intel-actor` | `devtools` | Pending Store Listing | `$2.00/1K repos · $1.00/1K maintainers · $0.005 start` | [Workflow Templates](https://github.com/randysalars/apify-n8n-templates) |
 
 ## Links
 
 - **Signal Feeds Hub**: https://signal-feeds-hub.randy-232.workers.dev
+- **Remote Streamable HTTP MCP**: https://signal-feeds-hub.randy-232.workers.dev/mcp
 - **n8n & Actor Workflow Templates**: https://github.com/randysalars/apify-n8n-templates
 
 ## Development & Verification

@@ -8,9 +8,9 @@ function loadPackageVersion() {
   try {
     const pkgPath = new URL("../package.json", import.meta.url);
     const pkg = JSON.parse(readFileSync(pkgPath, "utf8"));
-    return typeof pkg.version === "string" ? pkg.version : "1.0.0";
+    return typeof pkg.version === "string" ? pkg.version : "1.1.0";
   } catch {
-    return "1.0.0";
+    return "1.1.0";
   }
 }
 
@@ -32,8 +32,8 @@ function printHelp(version) {
     "  APIFY_API_TOKEN        Optional Apify API token for run_apify_actor",
     "",
     "MCP TOOLS:",
-    "  list_signal_actors       List 10 Actors (5 live, 5 pending) & PPE pricing (free)",
-    "  get_weekly_drops_status  Check Cloudflare KV freshness & counts across 6 suites (free)",
+    "  list_signal_actors       List 12 Actors (5 live, 7 pending) & PPE pricing (free)",
+    "  get_weekly_drops_status  Check Cloudflare KV freshness & counts across 8 suites (free)",
     "  get_suite_sample         Fetch live KV preview records in JSON/CSV (free)",
     "  download_full_suite_drop Download full suite drop (requires SIGNAL_FEEDS_API_KEY)",
     "  run_apify_actor          Run allow-listed Actor synchronously (requires APIFY_API_TOKEN)",
@@ -44,8 +44,9 @@ function printHelp(version) {
     "  signal-feeds://drops",
     "",
     "LINKS:",
-    `  Hub:       ${DEFAULT_HUB_URL}`,
-    "  Templates: https://github.com/randysalars/apify-n8n-templates",
+    `  Hub:        ${DEFAULT_HUB_URL}`,
+    `  Remote MCP: ${DEFAULT_HUB_URL}/mcp`,
+    "  Templates:  https://github.com/randysalars/apify-n8n-templates",
   ].join("\n");
 
   process.stdout.write(`${helpText}\n`);

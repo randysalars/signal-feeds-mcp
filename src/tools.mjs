@@ -12,6 +12,8 @@ export const ALLOWED_SUITES = Object.freeze([
   "social",
   "podcasts",
   "gaming",
+  "funding",
+  "devtools",
 ]);
 
 export const ALLOWED_STATUSES = Object.freeze(["live", "pending"]);
@@ -31,6 +33,8 @@ export const PENDING_ACTOR_SLUGS = Object.freeze([
   "hacker-news-intel-actor",
   "apple-podcasts-intel-actor",
   "steam-games-intel-actor",
+  "sec-form-d-intel-actor",
+  "github-repo-intel-actor",
 ]);
 
 export const ALLOWED_ACTOR_SLUGS = Object.freeze([
@@ -139,6 +143,26 @@ export const ACTOR_METADATA = Object.freeze({
     templatesUrl: N8N_TEMPLATES_URL,
     pricingSummary: "$1.00/1K games + live player counts · $0.005 start",
   },
+  "sec-form-d-intel-actor": {
+    slug: "sec-form-d-intel-actor",
+    name: "SEC Form D Startup Funding & Private Raises Intel",
+    suite: "funding",
+    suites: ["funding"],
+    status: "pending",
+    storeUrl: null,
+    templatesUrl: N8N_TEMPLATES_URL,
+    pricingSummary: "$5.00/1K filings · $0.005 start",
+  },
+  "github-repo-intel-actor": {
+    slug: "github-repo-intel-actor",
+    name: "GitHub Trending, Repos & Maintainer Leads Intel",
+    suite: "devtools",
+    suites: ["devtools"],
+    status: "pending",
+    storeUrl: null,
+    templatesUrl: N8N_TEMPLATES_URL,
+    pricingSummary: "$2.00/1K repos · $1.00/1K maintainers · $0.005 start",
+  },
 });
 
 export const RESOURCES = Object.freeze([
@@ -159,7 +183,7 @@ export const RESOURCES = Object.freeze([
   {
     uri: "signal-feeds://drops",
     name: "Signal Feeds Live Drops Status",
-    description: "Current Cloudflare KV freshness, timestamps, and record counts across all 6 suites.",
+    description: "Current Cloudflare KV freshness, timestamps, and record counts across all 8 suites.",
     mimeType: "application/json",
     hubPath: "/api/v1/drops",
   },
@@ -169,14 +193,14 @@ export const TOOL_DEFINITIONS = Object.freeze([
   {
     name: "list_signal_actors",
     description:
-      "List all 10 zero-login potent_armadillo_rf6 Apify Pay-Per-Event Actors from Signal Feeds Hub (5 live on Apify Store, 5 pending Store listing) with PPE pricing and links. Free, zero-config.",
+      "List all 12 zero-login potent_armadillo_rf6 Apify Pay-Per-Event Actors from Signal Feeds Hub (5 live on Apify Store, 7 pending Store listing) with PPE pricing and links. Free, zero-config.",
     inputSchema: {
       type: "object",
       properties: {
         suite: {
           type: "string",
           enum: [...ALLOWED_SUITES],
-          description: "Optional suite filter (ecommerce, hiring, mobile, social, podcasts, gaming).",
+          description: "Optional suite filter (ecommerce, hiring, mobile, social, podcasts, gaming, funding, devtools).",
         },
         status: {
           type: "string",
@@ -190,7 +214,7 @@ export const TOOL_DEFINITIONS = Object.freeze([
   {
     name: "get_weekly_drops_status",
     description:
-      "Inspect live Cloudflare KV freshness, timestamps, record counts, and source Actors across all 6 Signal Feeds suites. Free, zero-config.",
+      "Inspect live Cloudflare KV freshness, timestamps, record counts, and source Actors across all 8 Signal Feeds suites. Free, zero-config.",
     inputSchema: {
       type: "object",
       properties: {},
@@ -200,14 +224,14 @@ export const TOOL_DEFINITIONS = Object.freeze([
   {
     name: "get_suite_sample",
     description:
-      "Fetch live Cloudflare KV preview records (up to 5 items) for any of the 6 Signal Feeds suites in JSON or CSV format without an API key. Free, zero-config.",
+      "Fetch live Cloudflare KV preview records (up to 5 items) for any of the 8 Signal Feeds suites in JSON or CSV format without an API key. Free, zero-config.",
     inputSchema: {
       type: "object",
       properties: {
         suite: {
           type: "string",
           enum: [...ALLOWED_SUITES],
-          description: "Target suite (ecommerce, hiring, mobile, social, podcasts, gaming).",
+          description: "Target suite (ecommerce, hiring, mobile, social, podcasts, gaming, funding, devtools).",
         },
         format: {
           type: "string",
@@ -230,7 +254,7 @@ export const TOOL_DEFINITIONS = Object.freeze([
         suite: {
           type: "string",
           enum: [...ALLOWED_SUITES],
-          description: "Target suite (ecommerce, hiring, mobile, social, podcasts, gaming).",
+          description: "Target suite (ecommerce, hiring, mobile, social, podcasts, gaming, funding, devtools).",
         },
         format: {
           type: "string",
@@ -246,7 +270,7 @@ export const TOOL_DEFINITIONS = Object.freeze([
   {
     name: "run_apify_actor",
     description:
-      "Run one of the 10 allow-listed potent_armadillo_rf6 zero-login Apify Pay-Per-Event Actors synchronously and return up to 100 clean dataset items. Requires APIFY_API_TOKEN.",
+      "Run one of the 12 allow-listed potent_armadillo_rf6 zero-login Apify Pay-Per-Event Actors synchronously and return up to 100 clean dataset items. Requires APIFY_API_TOKEN.",
     inputSchema: {
       type: "object",
       properties: {
@@ -474,7 +498,7 @@ export async function executeTool(toolName, args, client) {
 
         if (typeof actorSlug !== "string" || !ALLOWED_ACTOR_SLUGS.includes(actorSlug)) {
           return textResult(
-            `Disallowed or unknown 'actorSlug'. Only the 10 potent_armadillo_rf6 Actors are permitted: ${ALLOWED_ACTOR_SLUGS.join(", ")}.`,
+            `Disallowed or unknown 'actorSlug'. Only the 12 potent_armadillo_rf6 Actors are permitted: ${ALLOWED_ACTOR_SLUGS.join(", ")}.`,
             true
           );
         }
