@@ -1,7 +1,7 @@
 {
   "name": "signal-feeds-mcp",
-  "version": "1.2.0",
-  "description": "Zero-dependency Node.js ESM MCP stdio server for Signal Feeds Hub and potent_armadillo_rf6 Apify Actors.",
+  "version": "1.3.0",
+  "description": "Zero-dependency Node.js ESM MCP stdio server for Signal Feeds Hub and 20 potent_armadillo_rf6 Apify Actors across 13 intelligence suites (with rights-tier support).",
   "type": "module",
   "main": "./src/protocol.mjs",
   "exports": {

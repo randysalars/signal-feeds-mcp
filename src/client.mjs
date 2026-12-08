@@ -2,7 +2,17 @@ export const DEFAULT_HUB_URL = "https://signal-feeds-hub.randy-232.workers.dev";
 export const DEFAULT_APIFY_API_URL = "https://api.apify.com";
 export const DEFAULT_TIMEOUT_MS = 30_000;
 export const DEFAULT_MAX_RESPONSE_BYTES = 5 * 1024 * 1024;
-export const USER_AGENT = "signal-feeds-mcp/1.2.0";
+export const USER_AGENT = "signal-feeds-mcp/1.3.0";
+
+/**
+ * Determine whether TIER1_ONLY_MODE is enabled in an environment object.
+ * Defaults to false for self-serve local Apify CLI users unless explicitly set to "true".
+ * @param {Record<string, string | undefined>} [env]
+ * @returns {boolean}
+ */
+export function isTier1OnlyMode(env = {}) {
+  return String(env?.TIER1_ONLY_MODE ?? "false").trim().toLowerCase() === "true";
+}
 
 /**
  * Error thrown by the Signal Feeds HTTP client with secrets redacted.
@@ -10,13 +20,14 @@ export const USER_AGENT = "signal-feeds-mcp/1.2.0";
 export class SignalFeedsHttpError extends Error {
   /**
    * @param {string} message
-   * @param {{ status?: number, code?: string, cause?: unknown }} [options]
+   * @param {{ status?: number, code?: string, errorCode?: string | null, cause?: unknown }} [options]
    */
   constructor(message, options = {}) {
     super(message, options.cause ? { cause: options.cause } : undefined);
     this.name = "SignalFeedsHttpError";
     this.status = options.status ?? null;
     this.code = options.code ?? "HTTP_ERROR";
+    this.errorCode = options.errorCode ?? null;
   }
 }
 
@@ -134,6 +145,7 @@ async function readResponseTextCapped(response, maxBytes) {
  *   apifyBaseUrl?: string,
  *   apiKey?: string | null,
  *   apifyToken?: string | null,
+ *   tier1OnlyMode?: boolean,
  *   timeoutMs?: number,
  *   maxResponseBytes?: number,
  *   fetchImpl?: typeof fetch,
@@ -152,6 +164,10 @@ export function createSignalFeedsClient(options = {}) {
   );
   const apiKey = normalizeSecret(options.apiKey ?? env.SIGNAL_FEEDS_API_KEY);
   const apifyToken = normalizeSecret(options.apifyToken ?? env.APIFY_API_TOKEN);
+  const tier1OnlyMode =
+    typeof options.tier1OnlyMode === "boolean"
+      ? options.tier1OnlyMode
+      : isTier1OnlyMode(env);
   const timeoutMs = Number.isFinite(options.timeoutMs) && options.timeoutMs > 0
     ? options.timeoutMs
     : DEFAULT_TIMEOUT_MS;
@@ -202,6 +218,10 @@ export function createSignalFeedsClient(options = {}) {
       }
 
       if (!response.ok) {
+        const upstreamErrorCode =
+          data && typeof data === "object" && typeof data.error === "string"
+            ? data.error
+            : null;
         const detail =
           data && typeof data === "object" && typeof data.message === "string"
             ? data.message
@@ -211,7 +231,11 @@ export function createSignalFeedsClient(options = {}) {
         const safeDetail = redactSecrets(detail, knownSecrets).trim();
         throw new SignalFeedsHttpError(
           `HTTP ${response.status} from ${new URL(targetUrl).origin}${new URL(targetUrl).pathname}${safeDetail ? `: ${safeDetail}` : ""}`,
-          { status: response.status, code: "UPSTREAM_HTTP_ERROR" }
+          {
+            status: response.status,
+            code: upstreamErrorCode === "rights_tier_restricted" ? "RIGHTS_TIER_RESTRICTED" : "UPSTREAM_HTTP_ERROR",
+            errorCode: upstreamErrorCode,
+          }
         );
       }
 
@@ -257,7 +281,7 @@ export function createSignalFeedsClient(options = {}) {
     }
 
     const headers = {
-      Accept: opts.accept ?? "application/json, text/plain;q=0.9",
+      Accept: opts.accept ?? "application/json, text/markdown;q=0.9, text/plain;q=0.8",
     };
 
     if (opts.auth) {
@@ -282,6 +306,9 @@ export function createSignalFeedsClient(options = {}) {
     },
     hasApifyToken() {
       return apifyToken !== null;
+    },
+    isTier1OnlyMode() {
+      return tier1OnlyMode;
     },
     async getCatalog({ suite = null, status = null } = {}) {
       const res = await requestHub("/api/v1/catalog", {
