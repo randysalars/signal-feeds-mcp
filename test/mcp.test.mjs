@@ -116,8 +116,8 @@ async function startMockServer({ hubTier1Only = false } = {}) {
           filters: { suite, status },
           summary: {
             actorsTotal: actors.length,
-            actorsPublic: 5,
-            actorsPending: 15,
+            actorsPublic: 10,
+            actorsPending: 10,
           },
           suites: ALLOWED_SUITES.map((id) => ({ id, rightsTier: getSuiteRightsTier(id) })),
           actors: filtered,
@@ -397,7 +397,7 @@ test("tools implement all 5 MCP tools, allow-lists, and truthful no-token guidan
     apifyBaseUrl: mock.baseUrl,
   });
 
-  // Allow-list constants cover all 13 suites and 20 Actors (5 live, 15 pending; 10 tier1_open, 10 tier3_restricted)
+  // Allow-list constants cover all 13 suites and 20 Actors (10 live, 10 pending; 10 tier1_open, 10 tier3_restricted)
   assert.deepEqual(ALLOWED_SUITES, [
     "ecommerce",
     "hiring",
@@ -414,8 +414,8 @@ test("tools implement all 5 MCP tools, allow-lists, and truthful no-token guidan
     "clinical",
   ]);
   assert.equal(SUITES.length, 13);
-  assert.equal(LIVE_ACTOR_SLUGS.length, 5);
-  assert.equal(PENDING_ACTOR_SLUGS.length, 15);
+  assert.equal(LIVE_ACTOR_SLUGS.length, 10);
+  assert.equal(PENDING_ACTOR_SLUGS.length, 10);
   assert.equal(ALLOWED_ACTOR_SLUGS.length, 20);
   assert.equal(ALLOWED_ACTOR_SLUGS.includes("sec-form-d-intel-actor"), true);
   assert.equal(ALLOWED_ACTOR_SLUGS.includes("sec-8k-filings-intel-actor"), true);
@@ -462,11 +462,15 @@ test("tools implement all 5 MCP tools, allow-lists, and truthful no-token guidan
   assert.equal(allCatalog.suites.every((s) => s.rightsTier === "tier1_open" || s.rightsTier === "tier3_restricted"), true);
   const liveActors = allCatalog.actors.filter((a) => a.status === "live");
   const pendingActors = allCatalog.actors.filter((a) => a.status === "pending");
-  assert.equal(liveActors.length, 5);
-  assert.equal(pendingActors.length, 15);
+  assert.equal(liveActors.length, 10);
+  assert.equal(pendingActors.length, 10);
+  assert.equal(liveActors.filter((a) => a.rightsTier === "tier1_open").length, 5);
+  assert.equal(liveActors.filter((a) => a.rightsTier === "tier3_restricted").length, 5);
+  assert.equal(pendingActors.filter((a) => a.rightsTier === "tier1_open").length, 5);
+  assert.equal(pendingActors.filter((a) => a.rightsTier === "tier3_restricted").length, 5);
   for (const a of liveActors) {
     assert.ok(a.storeUrl.endsWith("?fpr=wn3iw2"));
-    assert.equal(a.rightsTier, "tier3_restricted");
+    assert.ok(a.rightsTier === "tier1_open" || a.rightsTier === "tier3_restricted");
   }
   for (const a of pendingActors) {
     assert.equal(a.storeUrl, null);
@@ -523,10 +527,15 @@ test("tools implement all 5 MCP tools, allow-lists, and truthful no-token guidan
     assert.equal(suiteCatalog.actors[0].slug, expectedSlug);
   }
 
-  const filteredRes = await executeTool("list_signal_actors", { suite: "hiring", status: "pending" }, unauthClient);
+  const filteredRes = await executeTool("list_signal_actors", { suite: "social", status: "live" }, unauthClient);
   const filteredCatalog = JSON.parse(filteredRes.content[0].text);
   assert.equal(filteredCatalog.actors.length, 1);
   assert.equal(filteredCatalog.actors[0].slug, "hacker-news-intel-actor");
+
+  const filteredPendingRes = await executeTool("list_signal_actors", { suite: "social", status: "pending" }, unauthClient);
+  const filteredPendingCatalog = JSON.parse(filteredPendingRes.content[0].text);
+  assert.equal(filteredPendingCatalog.actors.length, 1);
+  assert.equal(filteredPendingCatalog.actors[0].slug, "bluesky-social-intel-actor");
 
   const invalidSuiteRes = await executeTool("list_signal_actors", { suite: "crypto" }, unauthClient);
   assert.equal(invalidSuiteRes.isError, true);
@@ -579,18 +588,26 @@ test("tools implement all 5 MCP tools, allow-lists, and truthful no-token guidan
   const badInputRes = await executeTool("run_apify_actor", { actorSlug: "shopify-store-intel-actor", input: ["not-object"] }, unauthClient);
   assert.equal(badInputRes.isError, true);
 
-  const noTokenLiveRes = await executeTool("run_apify_actor", { actorSlug: "shopify-store-intel-actor" }, unauthClient);
-  assert.equal(noTokenLiveRes.isError, true);
-  assert.match(noTokenLiveRes.content[0].text, /https:\/\/apify\.com\/potent_armadillo_rf6\/shopify-store-intel-actor\?fpr=wn3iw2/);
+  for (const liveSlug of [
+    "shopify-store-intel-actor",
+    "hacker-news-intel-actor",
+    "sec-form-d-intel-actor",
+    "github-repo-intel-actor",
+    "usaspending-contracts-intel-actor",
+    "package-registry-intel-actor",
+  ]) {
+    const noTokenLiveRes = await executeTool("run_apify_actor", { actorSlug: liveSlug }, unauthClient);
+    assert.equal(noTokenLiveRes.isError, true);
+    assert.match(
+      noTokenLiveRes.content[0].text,
+      new RegExp(`https:\\/\\/apify\\.com\\/potent_armadillo_rf6\\/${liveSlug}\\?fpr=wn3iw2`)
+    );
+  }
 
   for (const pendingSlug of [
     "steam-games-intel-actor",
-    "sec-form-d-intel-actor",
     "sec-8k-filings-intel-actor",
-    "github-repo-intel-actor",
     "yc-companies-intel-actor",
-    "usaspending-contracts-intel-actor",
-    "package-registry-intel-actor",
     "wp-plugins-intel-actor",
     "federal-register-intel-actor",
     "openfda-recalls-intel-actor",
@@ -686,8 +703,8 @@ test("TIER1_ONLY_MODE=true filters catalog and handles 403 rights_tier_restricte
   assert.equal(tier1Catalog.actors.length, 10);
   assert.equal(tier1Catalog.actors.every((a) => a.rightsTier === "tier1_open"), true);
   assert.equal(tier1Catalog.summary.actorsTotal, 10);
-  assert.equal(tier1Catalog.summary.actorsPublic, 0);
-  assert.equal(tier1Catalog.summary.actorsPending, 10);
+  assert.equal(tier1Catalog.summary.actorsPublic, 5);
+  assert.equal(tier1Catalog.summary.actorsPending, 5);
   assert.deepEqual(
     tier1Catalog.feedPlans.map((p) => p.id),
     ["open-gov-registry-weekly"]
@@ -869,7 +886,7 @@ test("spawned stdio server handles full newline-delimited JSON MCP session", asy
   assert.equal(lines[2].result.tools.length, TOOL_DEFINITIONS.length);
 
   const liveList = JSON.parse(lines[3].result.content[0].text);
-  assert.equal(liveList.actors.length, 5);
+  assert.equal(liveList.actors.length, 10);
 
   const dropsStatus = JSON.parse(lines[4].result.content[0].text);
   assert.equal(dropsStatus.ok, true);

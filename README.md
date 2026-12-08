@@ -178,7 +178,7 @@ node bin/signal-feeds-mcp.mjs --help
 | `signal-feeds://openapi.json` | `/openapi.json` | `application/json` |
 | `signal-feeds://drops` | `/api/v1/drops` | `application/json` |
 
-## Actor Catalog (5 Live Apify Actors / 15 Pending Store Listing)
+## Actor Catalog (10 Live Apify Actors / 10 Pending Store Listing)
 
 All 20 Actors run under publisher `potent_armadillo_rf6` with zero-login public sources and Pay-Per-Event (PPE) pricing: 10 `tier1_open` (open-government & public registries) and 10 `tier3_restricted` (commercial/web sources).
 
@@ -191,15 +191,15 @@ All 20 Actors run under publisher `potent_armadillo_rf6` with zero-login public 
 | `google-play-intel-actor` | `mobile` | `tier3_restricted` | **Live** | `$2.00/1K apps · $0.50/1K reviews · $0.005 start` | [Run on Apify Store](https://apify.com/potent_armadillo_rf6/google-play-intel-actor?fpr=wn3iw2) |
 | `woocommerce-store-intel-actor` | `ecommerce` | `tier3_restricted` | Pending Store Listing | `$5.00/1K stores · $2.00/1K deep scan · $0.005 start` | [Workflow Templates](https://github.com/randysalars/apify-n8n-templates) |
 | `bluesky-social-intel-actor` | `social` | `tier3_restricted` | Pending Store Listing | `$0.50/1K posts · $1.00/1K profiles · $0.005 start` | [Workflow Templates](https://github.com/randysalars/apify-n8n-templates) |
-| `hacker-news-intel-actor` | `hiring`, `social` | `tier1_open` | Pending Store Listing | `$0.50/1K items · $0.005 start` | [Workflow Templates](https://github.com/randysalars/apify-n8n-templates) |
+| `hacker-news-intel-actor` | `hiring`, `social` | `tier1_open` | **Live** | `$0.50/1K items · $0.005 start` | [Run on Apify Store](https://apify.com/potent_armadillo_rf6/hacker-news-intel-actor?fpr=wn3iw2) |
 | `apple-podcasts-intel-actor` | `podcasts` | `tier3_restricted` | Pending Store Listing | `$2.00/1K shows · $0.50/1K episodes · $0.005 start` | [Workflow Templates](https://github.com/randysalars/apify-n8n-templates) |
 | `steam-games-intel-actor` | `gaming` | `tier3_restricted` | Pending Store Listing | `$1.00/1K games + live player counts · $0.005 start` | [Workflow Templates](https://github.com/randysalars/apify-n8n-templates) |
-| `sec-form-d-intel-actor` | `funding` | `tier1_open` | Pending Store Listing | `$5.00/1K filings · $0.005 start` | [Workflow Templates](https://github.com/randysalars/apify-n8n-templates) |
+| `sec-form-d-intel-actor` | `funding` | `tier1_open` | **Live** | `$5.00/1K filings · $0.005 start` | [Run on Apify Store](https://apify.com/potent_armadillo_rf6/sec-form-d-intel-actor?fpr=wn3iw2) |
 | `sec-8k-filings-intel-actor` | `funding` | `tier1_open` | Pending Store Listing | `$5.00/1K filings · $0.005 start` | [Workflow Templates](https://github.com/randysalars/apify-n8n-templates) |
-| `github-repo-intel-actor` | `devtools` | `tier1_open` | Pending Store Listing | `$2.00/1K repos · $1.00/1K maintainers · $0.005 start` | [Workflow Templates](https://github.com/randysalars/apify-n8n-templates) |
+| `github-repo-intel-actor` | `devtools` | `tier1_open` | **Live** | `$2.00/1K repos · $1.00/1K maintainers · $0.005 start` | [Run on Apify Store](https://apify.com/potent_armadillo_rf6/github-repo-intel-actor?fpr=wn3iw2) |
 | `yc-companies-intel-actor` | `startups` | `tier3_restricted` | Pending Store Listing | `$2.00/1K companies · $0.005 start` | [Workflow Templates](https://github.com/randysalars/apify-n8n-templates) |
-| `usaspending-contracts-intel-actor` | `govcon` | `tier1_open` | Pending Store Listing | `$5.00/1K awards · $0.005 start` | [Workflow Templates](https://github.com/randysalars/apify-n8n-templates) |
-| `package-registry-intel-actor` | `packages` | `tier1_open` | Pending Store Listing | `$2.00/1K packages · $0.005 start` | [Workflow Templates](https://github.com/randysalars/apify-n8n-templates) |
+| `usaspending-contracts-intel-actor` | `govcon` | `tier1_open` | **Live** | `$5.00/1K awards · $0.005 start` | [Run on Apify Store](https://apify.com/potent_armadillo_rf6/usaspending-contracts-intel-actor?fpr=wn3iw2) |
+| `package-registry-intel-actor` | `packages` | `tier1_open` | **Live** | `$2.00/1K packages · $0.005 start` | [Run on Apify Store](https://apify.com/potent_armadillo_rf6/package-registry-intel-actor?fpr=wn3iw2) |
 | `wp-plugins-intel-actor` | `packages` | `tier1_open` | Pending Store Listing | `$2.00/1K plugins · $0.005 start` | [Workflow Templates](https://github.com/randysalars/apify-n8n-templates) |
 | `federal-register-intel-actor` | `regulatory` | `tier1_open` | Pending Store Listing | `$5.00/1K documents · $0.005 start` | [Workflow Templates](https://github.com/randysalars/apify-n8n-templates) |
 | `openfda-recalls-intel-actor` | `regulatory` | `tier1_open` | Pending Store Listing | `$5.00/1K recalls · $0.005 start` | [Workflow Templates](https://github.com/randysalars/apify-n8n-templates) |

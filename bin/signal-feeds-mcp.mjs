@@ -33,7 +33,7 @@ function printHelp(version) {
     '  TIER1_ONLY_MODE        Optional Tier-1 open-data filter ("true" or "false", default: "false")',
     "",
     "MCP TOOLS:",
-    "  list_signal_actors       List 20 Actors (5 live, 15 pending) & PPE pricing (free)",
+    "  list_signal_actors       List 20 Actors (10 live, 10 pending) & PPE pricing (free)",
     "  get_weekly_drops_status  Check Cloudflare KV freshness & counts across 13 suites (free)",
     "  get_suite_sample         Fetch live KV preview records in JSON/CSV (free)",
     "  download_full_suite_drop Download full suite drop (requires SIGNAL_FEEDS_API_KEY)",
