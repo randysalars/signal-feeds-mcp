@@ -209,6 +209,7 @@ All 20 Actors run under publisher `potent_armadillo_rf6` with zero-login public 
 
 - **Signal Feeds Hub**: https://signal-feeds-hub.randy-232.workers.dev
 - **Remote Streamable HTTP MCP**: https://signal-feeds-hub.randy-232.workers.dev/mcp
+- **Agent Distribution & Monetization Guide**: [docs/agent-distribution-and-monetization-guide.md](./docs/agent-distribution-and-monetization-guide.md)
 - **n8n & Actor Workflow Templates**: https://github.com/randysalars/apify-n8n-templates
 
 ## Development & Verification
