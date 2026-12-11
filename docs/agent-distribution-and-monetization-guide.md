@@ -51,7 +51,7 @@ Use this path when an agent or buyer wants weekly aggregated JSON/CSV drops and 
 Use this path for non-US buyers, on-demand runs outside weekly Hub drops, or `tier3_restricted` suites (`ecommerce`, `hiring`, `mobile`, `social`, `podcasts`, `gaming`, `startups`):
 
 1. **Require local stdio MCP + `APIFY_API_TOKEN`:** Remote `/mcp` does not execute Apify runs on your behalf. Run `signal-feeds-mcp` locally via `npx -y github:randysalars/signal-feeds-mcp` with `APIFY_API_TOKEN` configured.
-2. **Enforce strict Actor allow-list and cap:** `run_apify_actor` accepts only the 20 allow-listed `potent_armadillo_rf6` Actor slugs (10 live on Apify Store with `?fpr=wn3iw2`, 10 pending Store listing linked to `https://github.com/randysalars/apify-n8n-templates`) and enforces an integer `limit` from `1` to `100` (default `20`).
+2. **Enforce strict Actor allow-list and cap:** `run_apify_actor` accepts only the 20 allow-listed `potent_armadillo_rf6` Actor slugs (15 live on Apify Store with `?fpr=wn3iw2`, 5 pending Store listing linked to `https://github.com/randysalars/apify-n8n-templates`) and enforces an integer `limit` from `1` to `100` (default `20`).
 3. **Synchronous Pay-Per-Event execution:** Calls `POST https://api.apify.com/v2/acts/potent_armadillo_rf6~{actorSlug}/run-sync-get-dataset-items?clean=true&limit={limit}` with `Authorization: Bearer` and returns `{ actor, limit, itemCount, items }`. Usage is billed directly by Apify under each Actor's PPE pricing (`$0.005 start` plus per-1K-item event rates shown by `list_signal_actors`).
 
 ## 4. Kill-Switch and Reliability Expectations

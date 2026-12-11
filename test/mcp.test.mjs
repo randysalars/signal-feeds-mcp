@@ -116,8 +116,8 @@ async function startMockServer({ hubTier1Only = false } = {}) {
           filters: { suite, status },
           summary: {
             actorsTotal: actors.length,
-            actorsPublic: 10,
-            actorsPending: 10,
+            actorsPublic: 15,
+            actorsPending: 5,
           },
           suites: ALLOWED_SUITES.map((id) => ({ id, rightsTier: getSuiteRightsTier(id) })),
           actors: filtered,
@@ -397,7 +397,7 @@ test("tools implement all 5 MCP tools, allow-lists, and truthful no-token guidan
     apifyBaseUrl: mock.baseUrl,
   });
 
-  // Allow-list constants cover all 13 suites and 20 Actors (10 live, 10 pending; 10 tier1_open, 10 tier3_restricted)
+  // Allow-list constants cover all 13 suites and 20 Actors (15 live, 5 pending; 10 tier1_open, 10 tier3_restricted)
   assert.deepEqual(ALLOWED_SUITES, [
     "ecommerce",
     "hiring",
@@ -414,8 +414,8 @@ test("tools implement all 5 MCP tools, allow-lists, and truthful no-token guidan
     "clinical",
   ]);
   assert.equal(SUITES.length, 13);
-  assert.equal(LIVE_ACTOR_SLUGS.length, 10);
-  assert.equal(PENDING_ACTOR_SLUGS.length, 10);
+  assert.equal(LIVE_ACTOR_SLUGS.length, 15);
+  assert.equal(PENDING_ACTOR_SLUGS.length, 5);
   assert.equal(ALLOWED_ACTOR_SLUGS.length, 20);
   assert.equal(ALLOWED_ACTOR_SLUGS.includes("sec-form-d-intel-actor"), true);
   assert.equal(ALLOWED_ACTOR_SLUGS.includes("sec-8k-filings-intel-actor"), true);
@@ -462,12 +462,12 @@ test("tools implement all 5 MCP tools, allow-lists, and truthful no-token guidan
   assert.equal(allCatalog.suites.every((s) => s.rightsTier === "tier1_open" || s.rightsTier === "tier3_restricted"), true);
   const liveActors = allCatalog.actors.filter((a) => a.status === "live");
   const pendingActors = allCatalog.actors.filter((a) => a.status === "pending");
-  assert.equal(liveActors.length, 10);
-  assert.equal(pendingActors.length, 10);
+  assert.equal(liveActors.length, 15);
+  assert.equal(pendingActors.length, 5);
   assert.equal(liveActors.filter((a) => a.rightsTier === "tier1_open").length, 5);
-  assert.equal(liveActors.filter((a) => a.rightsTier === "tier3_restricted").length, 5);
+  assert.equal(liveActors.filter((a) => a.rightsTier === "tier3_restricted").length, 10);
   assert.equal(pendingActors.filter((a) => a.rightsTier === "tier1_open").length, 5);
-  assert.equal(pendingActors.filter((a) => a.rightsTier === "tier3_restricted").length, 5);
+  assert.equal(pendingActors.filter((a) => a.rightsTier === "tier3_restricted").length, 0);
   for (const a of liveActors) {
     assert.ok(a.storeUrl.endsWith("?fpr=wn3iw2"));
     assert.ok(a.rightsTier === "tier1_open" || a.rightsTier === "tier3_restricted");
@@ -529,13 +529,16 @@ test("tools implement all 5 MCP tools, allow-lists, and truthful no-token guidan
 
   const filteredRes = await executeTool("list_signal_actors", { suite: "social", status: "live" }, unauthClient);
   const filteredCatalog = JSON.parse(filteredRes.content[0].text);
-  assert.equal(filteredCatalog.actors.length, 1);
-  assert.equal(filteredCatalog.actors[0].slug, "hacker-news-intel-actor");
+  assert.equal(filteredCatalog.actors.length, 2);
+  assert.deepEqual(
+    filteredCatalog.actors.map((a) => a.slug).sort(),
+    ["bluesky-social-intel-actor", "hacker-news-intel-actor"]
+  );
 
-  const filteredPendingRes = await executeTool("list_signal_actors", { suite: "social", status: "pending" }, unauthClient);
+  const filteredPendingRes = await executeTool("list_signal_actors", { suite: "funding", status: "pending" }, unauthClient);
   const filteredPendingCatalog = JSON.parse(filteredPendingRes.content[0].text);
   assert.equal(filteredPendingCatalog.actors.length, 1);
-  assert.equal(filteredPendingCatalog.actors[0].slug, "bluesky-social-intel-actor");
+  assert.equal(filteredPendingCatalog.actors[0].slug, "sec-8k-filings-intel-actor");
 
   const invalidSuiteRes = await executeTool("list_signal_actors", { suite: "crypto" }, unauthClient);
   assert.equal(invalidSuiteRes.isError, true);
@@ -590,9 +593,14 @@ test("tools implement all 5 MCP tools, allow-lists, and truthful no-token guidan
 
   for (const liveSlug of [
     "shopify-store-intel-actor",
+    "woocommerce-store-intel-actor",
+    "bluesky-social-intel-actor",
     "hacker-news-intel-actor",
+    "apple-podcasts-intel-actor",
+    "steam-games-intel-actor",
     "sec-form-d-intel-actor",
     "github-repo-intel-actor",
+    "yc-companies-intel-actor",
     "usaspending-contracts-intel-actor",
     "package-registry-intel-actor",
   ]) {
@@ -605,9 +613,7 @@ test("tools implement all 5 MCP tools, allow-lists, and truthful no-token guidan
   }
 
   for (const pendingSlug of [
-    "steam-games-intel-actor",
     "sec-8k-filings-intel-actor",
-    "yc-companies-intel-actor",
     "wp-plugins-intel-actor",
     "federal-register-intel-actor",
     "openfda-recalls-intel-actor",
@@ -886,7 +892,7 @@ test("spawned stdio server handles full newline-delimited JSON MCP session", asy
   assert.equal(lines[2].result.tools.length, TOOL_DEFINITIONS.length);
 
   const liveList = JSON.parse(lines[3].result.content[0].text);
-  assert.equal(liveList.actors.length, 10);
+  assert.equal(liveList.actors.length, 15);
 
   const dropsStatus = JSON.parse(lines[4].result.content[0].text);
   assert.equal(dropsStatus.ok, true);
