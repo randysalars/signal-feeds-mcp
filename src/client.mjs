@@ -1,4 +1,4 @@
-export const DEFAULT_HUB_URL = "https://signal-feeds-hub.randy-232.workers.dev";
+export const DEFAULT_HUB_URL = "https://feeds.salars.net";
 export const DEFAULT_APIFY_API_URL = "https://api.apify.com";
 export const DEFAULT_TIMEOUT_MS = 30_000;
 export const DEFAULT_MAX_RESPONSE_BYTES = 5 * 1024 * 1024;

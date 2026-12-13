@@ -833,7 +833,7 @@ test("CLI flags (--version, --help, invalid arg) behave cleanly", async () => {
   assert.match(helpText, /20 Actors/);
   assert.match(helpText, /13 suites/);
   assert.match(helpText, /TIER1_ONLY_MODE/);
-  assert.match(helpText, /https:\/\/signal-feeds-hub\.randy-232\.workers\.dev\/mcp/);
+  assert.match(helpText, /https:\/\/feeds\.salars\.net\/mcp/);
   assert.match(helpText, /SIGNAL_FEEDS_HUB_URL/);
   assert.match(helpText, /list_signal_actors/);
   assert.equal(helpRun.stderr, "");
