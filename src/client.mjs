@@ -2,7 +2,7 @@ export const DEFAULT_HUB_URL = "https://feeds.salars.net";
 export const DEFAULT_APIFY_API_URL = "https://api.apify.com";
 export const DEFAULT_TIMEOUT_MS = 30_000;
 export const DEFAULT_MAX_RESPONSE_BYTES = 5 * 1024 * 1024;
-export const USER_AGENT = "signal-feeds-mcp/1.3.0";
+export const USER_AGENT = "signal-feeds-mcp/1.4.0";
 
 /**
  * Determine whether TIER1_ONLY_MODE is enabled in an environment object.

@@ -15,7 +15,7 @@ This guide covers agent distribution (Playbook 12) and self-serve monetization (
 
 Both transports expose three zero-config discovery and proof tools that require no API key or Apify token:
 
-1. `list_signal_actors`: Queries `GET /api/v1/catalog` with optional `suite` and `status` (`live`, `pending`) filters and preserves `rightsTier` metadata across all 20 `potent_armadillo_rf6` Actors and 13 suites.
+1. `list_signal_actors`: Queries `GET /api/v1/catalog` with optional `suite` and `status` (`live`, `pending`) filters and preserves `rightsTier` metadata across the 8 `potent_armadillo_rf6` Actors and 13 Hub suites. Actors renamed on December 26, 2026 are shown under their current names even when the Hub catalog still lists the old names, and retired Actors are left out.
 2. `get_weekly_drops_status`: Queries `GET /api/v1/drops` (or reads `signal-feeds://drops`) to inspect live Cloudflare KV freshness, timestamps, record counts, and source Actors.
 3. `get_suite_sample`: Queries `GET /api/v1/samples/{suite}?format=json|csv` to return up to 5 live Cloudflare KV preview records in JSON or CSV.
 
@@ -25,15 +25,15 @@ Agents can also read `signal-feeds://llms.txt` (`/llms.txt`) and `signal-feeds:/
 
 Every Actor and suite in `src/tools.mjs` carries one of the three defined `RIGHTS_TIERS` values (`tier1_open`, `tier2_licensed`, `tier3_restricted`):
 
-- `tier1_open` (10 Actors, 6 Tier-1 Hub suites): Open-government and public-registry data across `funding`, `devtools`, `govcon`, `packages`, `regulatory`, and `clinical` (plus `hacker-news-intel-actor` tagged `tier1_open` under `hiring` and `social`).
+- `tier1_open` (1 Actor, 6 Tier-1 Hub suites): Open-government and public-registry data across `funding`, `devtools`, `govcon`, `packages`, `regulatory`, and `clinical`. Only `govcon` still has an Actor (`federal-contracts-expiring-awards`). The Actors behind the other five suites were retired on December 26, 2026.
 - `tier2_licensed`: Reserved tier constant in `RIGHTS_TIERS` for licensed feeds.
-- `tier3_restricted` (10 Actors): Commercial and web-sourced suites (`ecommerce`, `hiring`, `mobile`, `social`, `podcasts`, `gaming`, `startups`).
+- `tier3_restricted` (7 Actors): Commercial and web-sourced suites (`ecommerce`, `hiring`, `mobile`, `social`, `podcasts`, `gaming`, `startups`). The `gaming` suite no longer has an Actor.
 
 ### `TIER1_ONLY_MODE` Behavior
 
 - **Signal Feeds Hub (`TIER1_ONLY_MODE=true`):** Restricts Hub catalog plans and hosted dataset endpoints to `tier1_open`. Calling `get_suite_sample` or `download_full_suite_drop` on a restricted suite returns HTTP `403` with `error: "rights_tier_restricted"`. On remote `POST /mcp`, restricted `get_suite_sample` or `download_full_suite_drop` calls return HTTP `200` with `result.isError: true`.
-- **Local `signal-feeds-mcp` (`TIER1_ONLY_MODE`, default `"false"`):** Defaults to `"false"` in `src/client.mjs` so self-serve Apify CLI and local stdio users see all 20 Actors (`list_signal_actors`) and can execute any allow-listed Actor via `run_apify_actor`. Setting `TIER1_ONLY_MODE="true"` filters `list_signal_actors` (`actors`, `suites`, `feedPlans`) to `tier1_open` and blocks non-`tier1_open` calls to `download_full_suite_drop` locally before sending a Hub request.
-- **Automatic Recovery Guidance:** When `get_suite_sample` or `download_full_suite_drop` encounters `403 rights_tier_restricted` (or local `TIER1_ONLY_MODE="true"` restriction), `src/tools.mjs` returns `isError: true` with the 6 Tier-1 suite names and direct pointers to run the underlying Actor via `run_apify_actor` or Apify Store.
+- **Local `signal-feeds-mcp` (`TIER1_ONLY_MODE`, default `"false"`):** Defaults to `"false"` in `src/client.mjs` so self-serve Apify CLI and local stdio users see all 8 Actors (`list_signal_actors`) and can execute any allow-listed Actor via `run_apify_actor`. Setting `TIER1_ONLY_MODE="true"` filters `list_signal_actors` (`actors`, `suites`, `feedPlans`) to `tier1_open` and blocks non-`tier1_open` calls to `download_full_suite_drop` locally before sending a Hub request.
+- **Automatic Recovery Guidance:** When `get_suite_sample` or `download_full_suite_drop` encounters `403 rights_tier_restricted` (or local `TIER1_ONLY_MODE="true"` restriction), `src/tools.mjs` returns `isError: true` with the 6 Tier-1 suite names and direct pointers to run the underlying Actor via `run_apify_actor` or Apify Store (or a note that the suite's Actors were retired).
 
 ## 3. Monetization Playbook: Sample Proof to `$49/mo` Subscription or Apify PPE
 
@@ -51,7 +51,7 @@ Use this path when an agent or buyer wants weekly aggregated JSON/CSV drops and 
 Use this path for non-US buyers, on-demand runs outside weekly Hub drops, or `tier3_restricted` suites (`ecommerce`, `hiring`, `mobile`, `social`, `podcasts`, `gaming`, `startups`):
 
 1. **Require local stdio MCP + `APIFY_API_TOKEN`:** Remote `/mcp` does not execute Apify runs on your behalf. Run `signal-feeds-mcp` locally via `npx -y github:randysalars/signal-feeds-mcp` with `APIFY_API_TOKEN` configured.
-2. **Enforce strict Actor allow-list and cap:** `run_apify_actor` accepts only the 20 allow-listed `potent_armadillo_rf6` Actor slugs (15 live on Apify Store with `?fpr=wn3iw2`, 5 pending Store listing linked to `https://github.com/randysalars/apify-n8n-templates`) and enforces an integer `limit` from `1` to `100` (default `20`).
+2. **Enforce strict Actor allow-list and cap:** `run_apify_actor` accepts only the 8 allow-listed `potent_armadillo_rf6` Actor slugs (all live on Apify Store with `?fpr=wn3iw2`). An old name of a renamed Actor returns an error that gives the new name, and a retired Actor returns an error that says so. It enforces an integer `limit` from `1` to `100` (default `20`).
 3. **Synchronous Pay-Per-Event execution:** Calls `POST https://api.apify.com/v2/acts/potent_armadillo_rf6~{actorSlug}/run-sync-get-dataset-items?clean=true&limit={limit}` with `Authorization: Bearer` and returns `{ actor, limit, itemCount, items }`. Usage is billed directly by Apify under each Actor's PPE pricing (`$0.005 start` plus per-1K-item event rates shown by `list_signal_actors`).
 
 ## 4. Kill-Switch and Reliability Expectations

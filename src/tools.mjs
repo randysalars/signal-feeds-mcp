@@ -31,14 +31,14 @@ export const SUITES = Object.freeze([
     label: "E-Commerce",
     rightsTier: "tier3_restricted",
     description: "Shopify and WooCommerce store contacts, tech stack, pixels, and sitemap catalog sizes.",
-    defaultActor: "shopify-store-intel-actor",
+    defaultActor: "ecommerce-store-checker",
   },
   {
     id: "hiring",
     label: "Hiring & ATS",
     rightsTier: "tier3_restricted",
-    description: "Normalized job postings and salary bands across Greenhouse, Lever, Ashby, Workday, SmartRecruiters, and HN Who's Hiring.",
-    defaultActor: "ats-jobs-intel-actor",
+    description: "Normalized job postings and salary bands across Greenhouse, Lever, Ashby, Workday, and SmartRecruiters.",
+    defaultActor: "career-site-jobs-scraper",
   },
   {
     id: "mobile",
@@ -49,9 +49,9 @@ export const SUITES = Object.freeze([
   },
   {
     id: "social",
-    label: "Social & HN",
+    label: "Social",
     rightsTier: "tier3_restricted",
-    description: "Bluesky AT Protocol profiles, posts, and threads plus Hacker News stories, comments, and hiring leads.",
+    description: "Bluesky AT Protocol profiles, posts, and threads.",
     defaultActor: "bluesky-social-intel-actor",
   },
   {
@@ -66,56 +66,56 @@ export const SUITES = Object.freeze([
     label: "Gaming",
     rightsTier: "tier3_restricted",
     description: "Steam game metadata, regional pricing, discounts, featured storefront charts, and live concurrent player counts.",
-    defaultActor: "steam-games-intel-actor",
+    defaultActor: null,
   },
   {
     id: "funding",
     label: "SEC Funding & 8-K",
     rightsTier: "tier1_open",
     description: "Official SEC EDGAR Form D & D/A startup funding filings and Form 8-K material events, M&A, and C-suite changes.",
-    defaultActor: "sec-form-d-intel-actor",
+    defaultActor: null,
   },
   {
     id: "devtools",
     label: "GitHub & DevTools",
     rightsTier: "tier1_open",
     description: "Rising GitHub repositories, star velocity (starsPerDay), latest releases, and deduplicated maintainer/organization lead profiles.",
-    defaultActor: "github-repo-intel-actor",
+    defaultActor: null,
   },
   {
     id: "startups",
     label: "YC Startups",
     rightsTier: "tier3_restricted",
     description: "Y Combinator company directory, batch, stage, hiring status, team size, locations, and founder/product tags.",
-    defaultActor: "yc-companies-intel-actor",
+    defaultActor: "yc-companies-scraper",
   },
   {
     id: "govcon",
     label: "GovCon",
     rightsTier: "tier1_open",
     description: "USASpending federal contract awards, recipient UEI identifiers, NAICS/PSC codes, awarding agencies, and obligation amounts.",
-    defaultActor: "usaspending-contracts-intel-actor",
+    defaultActor: "federal-contracts-expiring-awards",
   },
   {
     id: "packages",
     label: "npm, PyPI & WP Plugins",
     rightsTier: "tier1_open",
     description: "npm, PyPI, and WordPress.org plugin adoption metrics, downloads/installs, ratings, and maintainer/author contacts.",
-    defaultActor: "package-registry-intel-actor",
+    defaultActor: null,
   },
   {
     id: "regulatory",
     label: "Regulatory & Recalls",
     rightsTier: "tier1_open",
     description: "Federal Register rules, notices, and comment deadlines plus openFDA drug, device, and food recall enforcement actions.",
-    defaultActor: "federal-register-intel-actor",
+    defaultActor: null,
   },
   {
     id: "clinical",
     label: "Clinical Trials",
     rightsTier: "tier1_open",
     description: "ClinicalTrials.gov recruiting Phase 1-3 trials, sponsor and CRO central contacts, conditions, enrollment targets, and locations.",
-    defaultActor: "clinicaltrials-intel-actor",
+    defaultActor: null,
   },
 ]);
 
@@ -131,58 +131,74 @@ export const ALLOWED_STATUSES = Object.freeze(["live", "pending"]);
 export const ALLOWED_FORMATS = Object.freeze(["json", "csv"]);
 
 export const LIVE_ACTOR_SLUGS = Object.freeze([
-  "shopify-store-intel-actor",
-  "ats-jobs-intel-actor",
+  "ecommerce-store-checker",
+  "career-site-jobs-scraper",
   "app-store-intel-actor",
-  "workday-smartrecruiters-ats-actor",
   "google-play-intel-actor",
-  "woocommerce-store-intel-actor",
   "bluesky-social-intel-actor",
-  "hacker-news-intel-actor",
   "apple-podcasts-intel-actor",
-  "steam-games-intel-actor",
-  "sec-form-d-intel-actor",
-  "github-repo-intel-actor",
-  "yc-companies-intel-actor",
-  "usaspending-contracts-intel-actor",
-  "package-registry-intel-actor",
+  "yc-companies-scraper",
+  "federal-contracts-expiring-awards",
 ]);
 
-export const PENDING_ACTOR_SLUGS = Object.freeze([
-  "sec-8k-filings-intel-actor",
-  "wp-plugins-intel-actor",
-  "federal-register-intel-actor",
-  "openfda-recalls-intel-actor",
-  "clinicaltrials-intel-actor",
-]);
+// No Actor is waiting for a Store listing. The list is kept so the "pending"
+// status filter and older callers keep working.
+export const PENDING_ACTOR_SLUGS = Object.freeze([]);
 
 export const ALLOWED_ACTOR_SLUGS = Object.freeze([
   ...LIVE_ACTOR_SLUGS,
   ...PENDING_ACTOR_SLUGS,
 ]);
 
+export const ACTOR_CATALOG_CHANGE_DATE = "December 26, 2026";
+
+// Old Actor name -> current name. The Workday/SmartRecruiters and WooCommerce
+// Actors were merged into the Actor they point to.
+export const RENAMED_ACTOR_SLUGS = Object.freeze({
+  "ats-jobs-intel-actor": "career-site-jobs-scraper",
+  "workday-smartrecruiters-ats-actor": "career-site-jobs-scraper",
+  "shopify-store-intel-actor": "ecommerce-store-checker",
+  "woocommerce-store-intel-actor": "ecommerce-store-checker",
+  "usaspending-contracts-intel-actor": "federal-contracts-expiring-awards",
+  "yc-companies-intel-actor": "yc-companies-scraper",
+});
+
+// Actors that were unpublished and have no replacement.
+export const RETIRED_ACTOR_SLUGS = Object.freeze([
+  "hacker-news-intel-actor",
+  "github-repo-intel-actor",
+  "sec-form-d-intel-actor",
+  "sec-8k-filings-intel-actor",
+  "steam-games-intel-actor",
+  "package-registry-intel-actor",
+  "clinicaltrials-intel-actor",
+  "federal-register-intel-actor",
+  "openfda-recalls-intel-actor",
+  "wp-plugins-intel-actor",
+]);
+
 export const ACTOR_METADATA = Object.freeze({
-  "shopify-store-intel-actor": {
-    slug: "shopify-store-intel-actor",
-    name: "Shopify Store Leads & Tech Stack",
+  "ecommerce-store-checker": {
+    slug: "ecommerce-store-checker",
+    name: "Shopify & WooCommerce Store Checker: Apps, Tech Stack & Emails",
     suite: "ecommerce",
     suites: ["ecommerce"],
     rightsTier: "tier3_restricted",
     status: "live",
-    storeUrl: `https://apify.com/${APIFY_PUBLISHER}/shopify-store-intel-actor?${APIFY_AFFILIATE_PARAM}`,
+    storeUrl: `https://apify.com/${APIFY_PUBLISHER}/ecommerce-store-checker?${APIFY_AFFILIATE_PARAM}`,
     templatesUrl: N8N_TEMPLATES_URL,
-    pricingSummary: "$5.00/1K stores · $2.00/1K deep scan · $0.005 start",
+    pricingSummary: "$2.00/1K stores · $0.00005 start",
   },
-  "ats-jobs-intel-actor": {
-    slug: "ats-jobs-intel-actor",
-    name: "Greenhouse, Lever & Ashby ATS Jobs",
+  "career-site-jobs-scraper": {
+    slug: "career-site-jobs-scraper",
+    name: "Career Site Jobs Scraper: Greenhouse, Lever, Ashby & Workday",
     suite: "hiring",
     suites: ["hiring"],
     rightsTier: "tier3_restricted",
     status: "live",
-    storeUrl: `https://apify.com/${APIFY_PUBLISHER}/ats-jobs-intel-actor?${APIFY_AFFILIATE_PARAM}`,
+    storeUrl: `https://apify.com/${APIFY_PUBLISHER}/career-site-jobs-scraper?${APIFY_AFFILIATE_PARAM}`,
     templatesUrl: N8N_TEMPLATES_URL,
-    pricingSummary: "$1.00/1K jobs · $0.005 start",
+    pricingSummary: "$2.00/1K jobs · $0.00005 start",
   },
   "app-store-intel-actor": {
     slug: "app-store-intel-actor",
@@ -195,17 +211,6 @@ export const ACTOR_METADATA = Object.freeze({
     templatesUrl: N8N_TEMPLATES_URL,
     pricingSummary: "$2.00/1K apps · $0.50/1K reviews · $0.005 start",
   },
-  "workday-smartrecruiters-ats-actor": {
-    slug: "workday-smartrecruiters-ats-actor",
-    name: "Workday & SmartRecruiters Enterprise ATS",
-    suite: "hiring",
-    suites: ["hiring"],
-    rightsTier: "tier3_restricted",
-    status: "live",
-    storeUrl: `https://apify.com/${APIFY_PUBLISHER}/workday-smartrecruiters-ats-actor?${APIFY_AFFILIATE_PARAM}`,
-    templatesUrl: N8N_TEMPLATES_URL,
-    pricingSummary: "$1.50/1K jobs · $0.005 start",
-  },
   "google-play-intel-actor": {
     slug: "google-play-intel-actor",
     name: "Google Play Store Apps, Search & Reviews",
@@ -216,17 +221,6 @@ export const ACTOR_METADATA = Object.freeze({
     storeUrl: `https://apify.com/${APIFY_PUBLISHER}/google-play-intel-actor?${APIFY_AFFILIATE_PARAM}`,
     templatesUrl: N8N_TEMPLATES_URL,
     pricingSummary: "$2.00/1K apps · $0.50/1K reviews · $0.005 start",
-  },
-  "woocommerce-store-intel-actor": {
-    slug: "woocommerce-store-intel-actor",
-    name: "WooCommerce & WordPress Store Intel",
-    suite: "ecommerce",
-    suites: ["ecommerce"],
-    rightsTier: "tier3_restricted",
-    status: "live",
-    storeUrl: `https://apify.com/${APIFY_PUBLISHER}/woocommerce-store-intel-actor?${APIFY_AFFILIATE_PARAM}`,
-    templatesUrl: N8N_TEMPLATES_URL,
-    pricingSummary: "$5.00/1K stores · $2.00/1K deep scan · $0.005 start",
   },
   "bluesky-social-intel-actor": {
     slug: "bluesky-social-intel-actor",
@@ -239,17 +233,6 @@ export const ACTOR_METADATA = Object.freeze({
     templatesUrl: N8N_TEMPLATES_URL,
     pricingSummary: "$0.50/1K posts · $1.00/1K profiles · $0.005 start",
   },
-  "hacker-news-intel-actor": {
-    slug: "hacker-news-intel-actor",
-    name: "Hacker News & Who's Hiring Intel",
-    suite: "hiring",
-    suites: ["hiring", "social"],
-    rightsTier: "tier1_open",
-    status: "live",
-    storeUrl: `https://apify.com/${APIFY_PUBLISHER}/hacker-news-intel-actor?${APIFY_AFFILIATE_PARAM}`,
-    templatesUrl: N8N_TEMPLATES_URL,
-    pricingSummary: "$0.50/1K stories/comments/Who's Hiring leads · $0.005 start",
-  },
   "apple-podcasts-intel-actor": {
     slug: "apple-podcasts-intel-actor",
     name: "Apple Podcasts Shows & RSS Episodes",
@@ -261,126 +244,27 @@ export const ACTOR_METADATA = Object.freeze({
     templatesUrl: N8N_TEMPLATES_URL,
     pricingSummary: "$2.00/1K shows · $0.50/1K episodes · $0.005 start",
   },
-  "steam-games-intel-actor": {
-    slug: "steam-games-intel-actor",
-    name: "Steam Games, Deals & Live Players",
-    suite: "gaming",
-    suites: ["gaming"],
-    rightsTier: "tier3_restricted",
-    status: "live",
-    storeUrl: `https://apify.com/${APIFY_PUBLISHER}/steam-games-intel-actor?${APIFY_AFFILIATE_PARAM}`,
-    templatesUrl: N8N_TEMPLATES_URL,
-    pricingSummary: "$1.00/1K games + live player counts · $0.005 start",
-  },
-  "sec-form-d-intel-actor": {
-    slug: "sec-form-d-intel-actor",
-    name: "SEC Form D Startup Funding & Private Raises",
-    suite: "funding",
-    suites: ["funding"],
-    rightsTier: "tier1_open",
-    status: "live",
-    storeUrl: `https://apify.com/${APIFY_PUBLISHER}/sec-form-d-intel-actor?${APIFY_AFFILIATE_PARAM}`,
-    templatesUrl: N8N_TEMPLATES_URL,
-    pricingSummary: "$5.00/1K filings · $0.005 start",
-  },
-  "sec-8k-filings-intel-actor": {
-    slug: "sec-8k-filings-intel-actor",
-    name: "SEC Form 8-K Material Events, M&A & C-Suite Intel",
-    suite: "funding",
-    suites: ["funding"],
-    rightsTier: "tier1_open",
-    status: "pending",
-    storeUrl: null,
-    templatesUrl: N8N_TEMPLATES_URL,
-    pricingSummary: "$5.00/1K filings · $0.005 start",
-  },
-  "github-repo-intel-actor": {
-    slug: "github-repo-intel-actor",
-    name: "GitHub Trending, Repos & Maintainer Leads",
-    suite: "devtools",
-    suites: ["devtools"],
-    rightsTier: "tier1_open",
-    status: "live",
-    storeUrl: `https://apify.com/${APIFY_PUBLISHER}/github-repo-intel-actor?${APIFY_AFFILIATE_PARAM}`,
-    templatesUrl: N8N_TEMPLATES_URL,
-    pricingSummary: "$2.00/1K repos · $1.00/1K maintainers · $0.005 start",
-  },
-  "yc-companies-intel-actor": {
-    slug: "yc-companies-intel-actor",
-    name: "Y Combinator Startups & Hiring Directory Intel",
+  "yc-companies-scraper": {
+    slug: "yc-companies-scraper",
+    name: "Y Combinator Companies Scraper: YC Directory, Batches & Hiring",
     suite: "startups",
     suites: ["startups"],
     rightsTier: "tier3_restricted",
     status: "live",
-    storeUrl: `https://apify.com/${APIFY_PUBLISHER}/yc-companies-intel-actor?${APIFY_AFFILIATE_PARAM}`,
+    storeUrl: `https://apify.com/${APIFY_PUBLISHER}/yc-companies-scraper?${APIFY_AFFILIATE_PARAM}`,
     templatesUrl: N8N_TEMPLATES_URL,
-    pricingSummary: "$2.00/1K companies · $0.005 start",
+    pricingSummary: "$1.00/1K companies · $0.00005 start",
   },
-  "usaspending-contracts-intel-actor": {
-    slug: "usaspending-contracts-intel-actor",
-    name: "US Federal Contracts & GovCon Awards Intel",
+  "federal-contracts-expiring-awards": {
+    slug: "federal-contracts-expiring-awards",
+    name: "Federal Contract Awards & Expiring Contracts (USAspending)",
     suite: "govcon",
     suites: ["govcon"],
     rightsTier: "tier1_open",
     status: "live",
-    storeUrl: `https://apify.com/${APIFY_PUBLISHER}/usaspending-contracts-intel-actor?${APIFY_AFFILIATE_PARAM}`,
+    storeUrl: `https://apify.com/${APIFY_PUBLISHER}/federal-contracts-expiring-awards?${APIFY_AFFILIATE_PARAM}`,
     templatesUrl: N8N_TEMPLATES_URL,
-    pricingSummary: "$5.00/1K awards · $0.005 start",
-  },
-  "package-registry-intel-actor": {
-    slug: "package-registry-intel-actor",
-    name: "npm & PyPI Package Adoption & Maintainer Intel",
-    suite: "packages",
-    suites: ["packages"],
-    rightsTier: "tier1_open",
-    status: "live",
-    storeUrl: `https://apify.com/${APIFY_PUBLISHER}/package-registry-intel-actor?${APIFY_AFFILIATE_PARAM}`,
-    templatesUrl: N8N_TEMPLATES_URL,
-    pricingSummary: "$2.00/1K packages · $0.005 start",
-  },
-  "wp-plugins-intel-actor": {
-    slug: "wp-plugins-intel-actor",
-    name: "WordPress.org Plugins Adoption, Ratings & Author Intel",
-    suite: "packages",
-    suites: ["packages"],
-    rightsTier: "tier1_open",
-    status: "pending",
-    storeUrl: null,
-    templatesUrl: N8N_TEMPLATES_URL,
-    pricingSummary: "$2.00/1K plugins · $0.005 start",
-  },
-  "federal-register-intel-actor": {
-    slug: "federal-register-intel-actor",
-    name: "US Federal Register Rules, Notices & Regulatory Intel",
-    suite: "regulatory",
-    suites: ["regulatory"],
-    rightsTier: "tier1_open",
-    status: "pending",
-    storeUrl: null,
-    templatesUrl: N8N_TEMPLATES_URL,
-    pricingSummary: "$5.00/1K documents · $0.005 start",
-  },
-  "openfda-recalls-intel-actor": {
-    slug: "openfda-recalls-intel-actor",
-    name: "FDA Drug, Device & Food Recalls & Enforcement Intel",
-    suite: "regulatory",
-    suites: ["regulatory"],
-    rightsTier: "tier1_open",
-    status: "pending",
-    storeUrl: null,
-    templatesUrl: N8N_TEMPLATES_URL,
-    pricingSummary: "$5.00/1K recalls · $0.005 start",
-  },
-  "clinicaltrials-intel-actor": {
-    slug: "clinicaltrials-intel-actor",
-    name: "ClinicalTrials.gov Recruiting Trials & Sponsor Leads Intel",
-    suite: "clinical",
-    suites: ["clinical"],
-    rightsTier: "tier1_open",
-    status: "pending",
-    storeUrl: null,
-    templatesUrl: N8N_TEMPLATES_URL,
-    pricingSummary: "$5.00/1K studies · $0.005 start",
+    pricingSummary: "$4.00/1K awards · $0.00005 start",
   },
 });
 
@@ -402,7 +286,7 @@ export const RESOURCES = Object.freeze([
   {
     uri: "signal-feeds://drops",
     name: "Signal Feeds Live Drops Status",
-    description: "Current Cloudflare KV freshness, timestamps, and record counts across all 13 suites.",
+    description: "Current Cloudflare KV freshness, timestamps, and record counts for the Signal Feeds suites.",
     mimeType: "application/json",
     hubPath: "/api/v1/drops",
   },
@@ -414,7 +298,7 @@ export const TOOL_DEFINITIONS = Object.freeze([
   {
     name: "list_signal_actors",
     description:
-      "List all 20 zero-login potent_armadillo_rf6 Apify Pay-Per-Event Actors from Signal Feeds Hub (15 live on Apify Store, 5 pending Store listing) with PPE pricing, rightsTier metadata, and links. Free, zero-config.",
+      "List the 8 zero-login potent_armadillo_rf6 Apify Pay-Per-Event Actors (all live on Apify Store) with PPE pricing, rightsTier metadata, and links. Actors renamed on December 26, 2026 are shown under their current names; retired Actors are left out. Free, zero-config.",
     inputSchema: {
       type: "object",
       properties: {
@@ -435,7 +319,7 @@ export const TOOL_DEFINITIONS = Object.freeze([
   {
     name: "get_weekly_drops_status",
     description:
-      "Inspect live Cloudflare KV freshness, timestamps, record counts, and source Actors across all 13 Signal Feeds suites. Free, zero-config.",
+      "Inspect live Cloudflare KV freshness, timestamps, record counts, and source Actors across the Signal Feeds suites. Free, zero-config.",
     inputSchema: {
       type: "object",
       properties: {},
@@ -445,7 +329,7 @@ export const TOOL_DEFINITIONS = Object.freeze([
   {
     name: "get_suite_sample",
     description:
-      "Fetch live Cloudflare KV preview records (up to 5 items) for any of the 13 Signal Feeds suites in JSON or CSV format without an API key. Free, zero-config.",
+      "Fetch live Cloudflare KV preview records (up to 5 items) for any Signal Feeds suite in JSON or CSV format without an API key. Free, zero-config.",
     inputSchema: {
       type: "object",
       properties: {
@@ -491,7 +375,7 @@ export const TOOL_DEFINITIONS = Object.freeze([
   {
     name: "run_apify_actor",
     description:
-      "Run one of the 20 allow-listed potent_armadillo_rf6 zero-login Apify Pay-Per-Event Actors synchronously and return up to 100 clean dataset items. Requires APIFY_API_TOKEN.",
+      "Run one of the 8 allow-listed potent_armadillo_rf6 zero-login Apify Pay-Per-Event Actors synchronously and return up to 100 clean dataset items. Requires APIFY_API_TOKEN.",
     inputSchema: {
       type: "object",
       properties: {
@@ -541,39 +425,75 @@ function rejectUnknownKeys(args, allowedKeys) {
   return null;
 }
 
+/**
+ * Current name of an Actor: the new name for a renamed or merged Actor,
+ * null for a retired Actor, otherwise the name as given.
+ * @param {string} slug
+ * @returns {string | null}
+ */
+export function currentActorSlug(slug) {
+  if (RETIRED_ACTOR_SLUGS.includes(slug)) {
+    return null;
+  }
+  return RENAMED_ACTOR_SLUGS[slug] ?? slug;
+}
+
 export function normalizeCatalogPayload(rawCatalog, options = {}) {
   const tier1Only = Boolean(options.tier1Only);
   const suiteFilter = options.suite ?? rawCatalog?.filters?.suite ?? null;
   const statusFilter = options.status ?? rawCatalog?.filters?.status ?? null;
 
+  // The Hub catalog can still list Actors under names that no longer exist.
+  // Renamed Actors are reported under their current name with local metadata,
+  // merged Actors are reported once, and retired Actors are left out.
   const rawActors = Array.isArray(rawCatalog?.actors) ? rawCatalog.actors : [];
-  const normalizedActors = rawActors.map((actor) => {
-    const slug = actor.id ?? actor.slug ?? "";
+  const seenSlugs = new Set();
+  let catalogWasStale = false;
+  const normalizedActors = [];
+  for (const actor of rawActors) {
+    const rawSlug = actor.id ?? actor.slug ?? "";
+    if (RETIRED_ACTOR_SLUGS.includes(rawSlug)) {
+      catalogWasStale = true;
+      continue;
+    }
+    const renamedTo = RENAMED_ACTOR_SLUGS[rawSlug] ?? null;
+    const slug = renamedTo ?? rawSlug;
+    if (renamedTo) {
+      catalogWasStale = true;
+    }
+    if (seenSlugs.has(slug)) {
+      continue;
+    }
+    seenSlugs.add(slug);
+
     const meta = ACTOR_METADATA[slug];
-    const status = actor.status ?? meta?.status ?? "pending";
+    // For a renamed Actor the Hub's name, links and prices describe the old
+    // Actor, so only local metadata is used.
+    const upstream = renamedTo ? {} : actor;
+    const status = upstream.status ?? meta?.status ?? "pending";
     const storeUrl =
       status === "live"
-        ? (actor.storeUrl ?? meta?.storeUrl ?? `https://apify.com/${APIFY_PUBLISHER}/${slug}?${APIFY_AFFILIATE_PARAM}`)
+        ? (upstream.storeUrl ?? meta?.storeUrl ?? `https://apify.com/${APIFY_PUBLISHER}/${slug}?${APIFY_AFFILIATE_PARAM}`)
         : null;
 
-    return {
+    normalizedActors.push({
       slug,
-      name: actor.name ?? meta?.name ?? slug,
-      suite: actor.suite ?? meta?.suite ?? null,
-      suites: Array.isArray(actor.suites) ? actor.suites : (meta?.suites ?? []),
-      rightsTier: actor.rightsTier ?? meta?.rightsTier ?? null,
+      name: upstream.name ?? meta?.name ?? slug,
+      suite: upstream.suite ?? meta?.suite ?? null,
+      suites: Array.isArray(upstream.suites) ? upstream.suites : (meta?.suites ?? []),
+      rightsTier: upstream.rightsTier ?? meta?.rightsTier ?? null,
       status,
-      statusBadge: actor.statusBadge ?? (status === "live" ? "Live on Apify Store" : "Pending Store Listing"),
-      apifySlug: actor.apifySlug ?? `${APIFY_PUBLISHER}/${slug}`,
-      apifyRunSlug: actor.apifyRunSlug ?? `${APIFY_PUBLISHER}~${slug}`,
+      statusBadge: upstream.statusBadge ?? (status === "live" ? "Live on Apify Store" : "Pending Store Listing"),
+      apifySlug: upstream.apifySlug ?? `${APIFY_PUBLISHER}/${slug}`,
+      apifyRunSlug: upstream.apifyRunSlug ?? `${APIFY_PUBLISHER}~${slug}`,
       storeUrl,
-      templatesUrl: actor.templatesUrl ?? meta?.templatesUrl ?? N8N_TEMPLATES_URL,
-      pricingSummary: actor.pricingSummary ?? meta?.pricingSummary ?? null,
-      pricingEvents: Array.isArray(actor.pricingEvents) ? actor.pricingEvents : [],
-      summary: actor.summary ?? null,
-      highlights: Array.isArray(actor.highlights) ? actor.highlights : [],
-    };
-  });
+      templatesUrl: upstream.templatesUrl ?? meta?.templatesUrl ?? N8N_TEMPLATES_URL,
+      pricingSummary: upstream.pricingSummary ?? meta?.pricingSummary ?? null,
+      pricingEvents: Array.isArray(upstream.pricingEvents) ? upstream.pricingEvents : [],
+      summary: upstream.summary ?? null,
+      highlights: Array.isArray(upstream.highlights) ? upstream.highlights : [],
+    });
+  }
 
   const actors = tier1Only
     ? normalizedActors.filter((actor) => actor.rightsTier === "tier1_open")
@@ -587,11 +507,15 @@ export function normalizeCatalogPayload(rawCatalog, options = {}) {
     }
     const id = suiteObj?.id ?? suiteObj?.suite ?? "";
     const meta = SUITE_METADATA[id];
-    return {
+    const normalizedSuite = {
       ...suiteObj,
       id,
       rightsTier: suiteObj?.rightsTier ?? meta?.rightsTier ?? null,
     };
+    if (typeof suiteObj?.defaultActor === "string") {
+      normalizedSuite.defaultActor = currentActorSlug(suiteObj.defaultActor);
+    }
+    return normalizedSuite;
   });
 
   const suites = tier1Only
@@ -621,11 +545,16 @@ export function normalizeCatalogPayload(rawCatalog, options = {}) {
           ? { suitesTotal: suites.length }
           : {}),
       }
-    : (rawCatalog?.summary ?? {
-        actorsTotal: actors.length,
-        actorsPublic: actors.filter((a) => a.status === "live").length,
-        actorsPending: actors.filter((a) => a.status === "pending").length,
-      });
+    : (catalogWasStale || !rawCatalog?.summary
+        ? {
+            // The Hub's own counts include renamed and retired Actors, so
+            // they are counted again from the cleaned list.
+            ...(rawCatalog?.summary ?? {}),
+            actorsTotal: actors.length,
+            actorsPublic: actors.filter((a) => a.status === "live").length,
+            actorsPending: actors.filter((a) => a.status === "pending").length,
+          }
+        : rawCatalog.summary);
 
   return {
     filters: rawCatalog?.filters ?? { suite: suiteFilter, status: statusFilter },
@@ -662,6 +591,9 @@ function formatRightsTierRestrictedMessage(suite, actionLabel) {
 
 function formatSuiteActorPointers(suite) {
   const matching = Object.values(ACTOR_METADATA).filter((a) => a.suites.includes(suite));
+  if (matching.length === 0) {
+    return `- No Apify Actor is available for suite '${suite}'. Its Actors were retired on ${ACTOR_CATALOG_CHANGE_DATE}.`;
+  }
   return matching
     .map((actor) => {
       if (actor.status === "live") {
@@ -819,9 +751,25 @@ export async function executeTool(toolName, args, client) {
         const input = args.input ?? {};
         const limit = args.limit ?? 20;
 
+        if (typeof actorSlug === "string" && RENAMED_ACTOR_SLUGS[actorSlug]) {
+          const newSlug = RENAMED_ACTOR_SLUGS[actorSlug];
+          return textResult(
+            [
+              `Actor '${actorSlug}' no longer exists under that name. Since ${ACTOR_CATALOG_CHANGE_DATE} it is '${newSlug}'.`,
+              `Call run_apify_actor again with actorSlug '${newSlug}'. Its input fields changed, so check them first: ${ACTOR_METADATA[newSlug].storeUrl}`,
+            ].join("\n"),
+            true
+          );
+        }
+        if (typeof actorSlug === "string" && RETIRED_ACTOR_SLUGS.includes(actorSlug)) {
+          return textResult(
+            `Actor '${actorSlug}' was retired on ${ACTOR_CATALOG_CHANGE_DATE} and has no replacement. Available Actors: ${ALLOWED_ACTOR_SLUGS.join(", ")}.`,
+            true
+          );
+        }
         if (typeof actorSlug !== "string" || !ALLOWED_ACTOR_SLUGS.includes(actorSlug)) {
           return textResult(
-            `Disallowed or unknown 'actorSlug'. Only the 20 potent_armadillo_rf6 Actors are permitted: ${ALLOWED_ACTOR_SLUGS.join(", ")}.`,
+            `Disallowed or unknown 'actorSlug'. Only the ${ALLOWED_ACTOR_SLUGS.length} potent_armadillo_rf6 Actors are permitted: ${ALLOWED_ACTOR_SLUGS.join(", ")}.`,
             true
           );
         }

@@ -14,13 +14,16 @@ import {
   ACTOR_METADATA,
   ALLOWED_ACTOR_SLUGS,
   ALLOWED_SUITES,
+  currentActorSlug,
   executeTool,
   getSuiteRightsTier,
   LIVE_ACTOR_SLUGS,
   normalizeCatalogPayload,
   PENDING_ACTOR_SLUGS,
   readResourceByUri,
+  RENAMED_ACTOR_SLUGS,
   RESOURCES,
+  RETIRED_ACTOR_SLUGS,
   SUITES,
   TOOL_DEFINITIONS,
 } from "../src/tools.mjs";
@@ -37,38 +40,51 @@ const BIN_PATH = path.resolve(__dirname, "../bin/signal-feeds-mcp.mjs");
 const HUB_SECRET = "test-hub-secret-123";
 const APIFY_SECRET = "test-apify-token-456";
 
+// The mock Hub deliberately serves the catalog as it was before the
+// December 26, 2026 renames (20 old Actor names, 15 live and 5 pending).
+// The tests check that the MCP server reports current names anyway.
+const LEGACY_HUB_ACTORS = [
+  ["shopify-store-intel-actor", ["ecommerce"], "tier3_restricted", true],
+  ["ats-jobs-intel-actor", ["hiring"], "tier3_restricted", true],
+  ["app-store-intel-actor", ["mobile"], "tier3_restricted", true],
+  ["workday-smartrecruiters-ats-actor", ["hiring"], "tier3_restricted", true],
+  ["google-play-intel-actor", ["mobile"], "tier3_restricted", true],
+  ["woocommerce-store-intel-actor", ["ecommerce"], "tier3_restricted", true],
+  ["bluesky-social-intel-actor", ["social"], "tier3_restricted", true],
+  ["hacker-news-intel-actor", ["hiring", "social"], "tier1_open", true],
+  ["apple-podcasts-intel-actor", ["podcasts"], "tier3_restricted", true],
+  ["steam-games-intel-actor", ["gaming"], "tier3_restricted", true],
+  ["sec-form-d-intel-actor", ["funding"], "tier1_open", true],
+  ["github-repo-intel-actor", ["devtools"], "tier1_open", true],
+  ["yc-companies-intel-actor", ["startups"], "tier3_restricted", true],
+  ["usaspending-contracts-intel-actor", ["govcon"], "tier1_open", true],
+  ["package-registry-intel-actor", ["packages"], "tier1_open", true],
+  ["sec-8k-filings-intel-actor", ["funding"], "tier1_open", false],
+  ["wp-plugins-intel-actor", ["packages"], "tier1_open", false],
+  ["federal-register-intel-actor", ["regulatory"], "tier1_open", false],
+  ["openfda-recalls-intel-actor", ["regulatory"], "tier1_open", false],
+  ["clinicaltrials-intel-actor", ["clinical"], "tier1_open", false],
+];
+
+const CURRENT_ACTOR_SLUGS = [
+  "ecommerce-store-checker",
+  "career-site-jobs-scraper",
+  "app-store-intel-actor",
+  "google-play-intel-actor",
+  "bluesky-social-intel-actor",
+  "apple-podcasts-intel-actor",
+  "yc-companies-scraper",
+  "federal-contracts-expiring-awards",
+];
+
 function makeMockActors() {
-  return ALLOWED_ACTOR_SLUGS.map((slug) => {
-    const isLive = LIVE_ACTOR_SLUGS.includes(slug);
-    const suiteMap = {
-      "shopify-store-intel-actor": ["ecommerce"],
-      "woocommerce-store-intel-actor": ["ecommerce"],
-      "ats-jobs-intel-actor": ["hiring"],
-      "workday-smartrecruiters-ats-actor": ["hiring"],
-      "hacker-news-intel-actor": ["hiring", "social"],
-      "app-store-intel-actor": ["mobile"],
-      "google-play-intel-actor": ["mobile"],
-      "bluesky-social-intel-actor": ["social"],
-      "apple-podcasts-intel-actor": ["podcasts"],
-      "steam-games-intel-actor": ["gaming"],
-      "sec-form-d-intel-actor": ["funding"],
-      "sec-8k-filings-intel-actor": ["funding"],
-      "github-repo-intel-actor": ["devtools"],
-      "yc-companies-intel-actor": ["startups"],
-      "usaspending-contracts-intel-actor": ["govcon"],
-      "package-registry-intel-actor": ["packages"],
-      "wp-plugins-intel-actor": ["packages"],
-      "federal-register-intel-actor": ["regulatory"],
-      "openfda-recalls-intel-actor": ["regulatory"],
-      "clinicaltrials-intel-actor": ["clinical"],
-    };
-    const suites = suiteMap[slug];
+  return LEGACY_HUB_ACTORS.map(([slug, suites, rightsTier, isLive]) => {
     return {
       id: slug,
-      name: ACTOR_METADATA[slug]?.name ?? `Mock ${slug}`,
+      name: `Old Hub name for ${slug}`,
       suite: suites[0],
       suites,
-      rightsTier: ACTOR_METADATA[slug]?.rightsTier ?? null,
+      rightsTier,
       status: isLive ? "live" : "pending",
       statusBadge: isLive ? "Live on Apify Store" : "Pending Store Listing",
       apifySlug: `potent_armadillo_rf6/${slug}`,
@@ -397,7 +413,8 @@ test("tools implement all 5 MCP tools, allow-lists, and truthful no-token guidan
     apifyBaseUrl: mock.baseUrl,
   });
 
-  // Allow-list constants cover all 13 suites and 20 Actors (15 live, 5 pending; 10 tier1_open, 10 tier3_restricted)
+  // Allow-list constants: 13 Hub suites and the 8 Actors that exist after the
+  // December 26, 2026 renames (all live; 1 tier1_open, 7 tier3_restricted)
   assert.deepEqual(ALLOWED_SUITES, [
     "ecommerce",
     "hiring",
@@ -414,131 +431,149 @@ test("tools implement all 5 MCP tools, allow-lists, and truthful no-token guidan
     "clinical",
   ]);
   assert.equal(SUITES.length, 13);
-  assert.equal(LIVE_ACTOR_SLUGS.length, 15);
-  assert.equal(PENDING_ACTOR_SLUGS.length, 5);
-  assert.equal(ALLOWED_ACTOR_SLUGS.length, 20);
-  assert.equal(ALLOWED_ACTOR_SLUGS.includes("sec-form-d-intel-actor"), true);
-  assert.equal(ALLOWED_ACTOR_SLUGS.includes("sec-8k-filings-intel-actor"), true);
-  assert.equal(ALLOWED_ACTOR_SLUGS.includes("github-repo-intel-actor"), true);
-  assert.equal(ALLOWED_ACTOR_SLUGS.includes("yc-companies-intel-actor"), true);
-  assert.equal(ALLOWED_ACTOR_SLUGS.includes("usaspending-contracts-intel-actor"), true);
-  assert.equal(ALLOWED_ACTOR_SLUGS.includes("package-registry-intel-actor"), true);
-  assert.equal(ALLOWED_ACTOR_SLUGS.includes("wp-plugins-intel-actor"), true);
-  assert.equal(ALLOWED_ACTOR_SLUGS.includes("federal-register-intel-actor"), true);
-  assert.equal(ALLOWED_ACTOR_SLUGS.includes("openfda-recalls-intel-actor"), true);
-  assert.equal(ALLOWED_ACTOR_SLUGS.includes("clinicaltrials-intel-actor"), true);
+  assert.deepEqual([...LIVE_ACTOR_SLUGS], CURRENT_ACTOR_SLUGS);
+  assert.equal(PENDING_ACTOR_SLUGS.length, 0);
+  assert.deepEqual([...ALLOWED_ACTOR_SLUGS], CURRENT_ACTOR_SLUGS);
+  assert.deepEqual(Object.keys(ACTOR_METADATA), CURRENT_ACTOR_SLUGS);
 
-  assert.equal(ACTOR_METADATA["sec-form-d-intel-actor"].name, "SEC Form D Startup Funding & Private Raises");
-  assert.equal(ACTOR_METADATA["github-repo-intel-actor"].name, "GitHub Trending, Repos & Maintainer Leads");
+  // No old or retired name is left anywhere in the allow-list or suite defaults
+  const oldSlugs = [...Object.keys(RENAMED_ACTOR_SLUGS), ...RETIRED_ACTOR_SLUGS];
+  assert.equal(Object.keys(RENAMED_ACTOR_SLUGS).length, 6);
+  assert.equal(RETIRED_ACTOR_SLUGS.length, 10);
+  assert.deepEqual([...oldSlugs].sort(), LEGACY_HUB_ACTORS.map(([slug]) => slug).filter((slug) => !CURRENT_ACTOR_SLUGS.includes(slug)).sort());
+  for (const oldSlug of oldSlugs) {
+    assert.equal(ALLOWED_ACTOR_SLUGS.includes(oldSlug), false, oldSlug);
+    assert.equal(ACTOR_METADATA[oldSlug], undefined, oldSlug);
+  }
+  for (const newSlug of Object.values(RENAMED_ACTOR_SLUGS)) {
+    assert.equal(ALLOWED_ACTOR_SLUGS.includes(newSlug), true, newSlug);
+  }
+  for (const suite of SUITES) {
+    assert.ok(
+      suite.defaultActor === null || ALLOWED_ACTOR_SLUGS.includes(suite.defaultActor),
+      `suite ${suite.id} points at ${suite.defaultActor}`
+    );
+  }
+  assert.deepEqual(
+    SUITES.filter((s) => s.defaultActor === null).map((s) => s.id),
+    ["gaming", "funding", "devtools", "packages", "regulatory", "clinical"]
+  );
+  assert.equal(currentActorSlug("ats-jobs-intel-actor"), "career-site-jobs-scraper");
+  assert.equal(currentActorSlug("workday-smartrecruiters-ats-actor"), "career-site-jobs-scraper");
+  assert.equal(currentActorSlug("woocommerce-store-intel-actor"), "ecommerce-store-checker");
+  assert.equal(currentActorSlug("steam-games-intel-actor"), null);
+  assert.equal(currentActorSlug("app-store-intel-actor"), "app-store-intel-actor");
+
+  for (const meta of Object.values(ACTOR_METADATA)) {
+    assert.equal(meta.status, "live");
+    assert.equal(meta.storeUrl, `https://apify.com/potent_armadillo_rf6/${meta.slug}?fpr=wn3iw2`);
+  }
+  assert.equal(ACTOR_METADATA["career-site-jobs-scraper"].name, "Career Site Jobs Scraper: Greenhouse, Lever, Ashby & Workday");
+  assert.equal(ACTOR_METADATA["ecommerce-store-checker"].name, "Shopify & WooCommerce Store Checker: Apps, Tech Stack & Emails");
+  assert.equal(ACTOR_METADATA["career-site-jobs-scraper"].pricingSummary, "$2.00/1K jobs · $0.00005 start");
+  assert.equal(ACTOR_METADATA["ecommerce-store-checker"].pricingSummary, "$2.00/1K stores · $0.00005 start");
+  assert.equal(ACTOR_METADATA["federal-contracts-expiring-awards"].pricingSummary, "$4.00/1K awards · $0.00005 start");
+  assert.equal(ACTOR_METADATA["yc-companies-scraper"].pricingSummary, "$1.00/1K companies · $0.00005 start");
 
   const tier1ActorsMeta = Object.values(ACTOR_METADATA).filter((a) => a.rightsTier === "tier1_open");
   const tier3ActorsMeta = Object.values(ACTOR_METADATA).filter((a) => a.rightsTier === "tier3_restricted");
-  assert.equal(tier1ActorsMeta.length, 10);
-  assert.equal(tier3ActorsMeta.length, 10);
-  assert.deepEqual(
-    tier1ActorsMeta.map((a) => a.slug).sort(),
-    [
-      "clinicaltrials-intel-actor",
-      "federal-register-intel-actor",
-      "github-repo-intel-actor",
-      "hacker-news-intel-actor",
-      "openfda-recalls-intel-actor",
-      "package-registry-intel-actor",
-      "sec-8k-filings-intel-actor",
-      "sec-form-d-intel-actor",
-      "usaspending-contracts-intel-actor",
-      "wp-plugins-intel-actor",
-    ]
-  );
+  assert.deepEqual(tier1ActorsMeta.map((a) => a.slug), ["federal-contracts-expiring-awards"]);
+  assert.equal(tier3ActorsMeta.length, 7);
 
-  // 1. list_signal_actors
+  // The run_apify_actor schema offers only current names
+  const runToolDef = TOOL_DEFINITIONS.find((tool) => tool.name === "run_apify_actor");
+  assert.deepEqual(runToolDef.inputSchema.properties.actorSlug.enum, CURRENT_ACTOR_SLUGS);
+  for (const tool of TOOL_DEFINITIONS) {
+    for (const oldSlug of oldSlugs) {
+      assert.equal(JSON.stringify(tool).includes(oldSlug), false, `${tool.name} mentions ${oldSlug}`);
+    }
+  }
+
+  // 1. list_signal_actors: the Hub still serves 20 old names; the tool reports the 8 current Actors
   assert.equal(unauthClient.isTier1OnlyMode(), false);
   const allActorsRes = await executeTool("list_signal_actors", {}, unauthClient);
   assert.equal(allActorsRes.isError, undefined);
   const allCatalog = JSON.parse(allActorsRes.content[0].text);
-  assert.equal(allCatalog.actors.length, 20);
+  assert.deepEqual(allCatalog.actors.map((a) => a.slug), CURRENT_ACTOR_SLUGS);
   assert.equal(allCatalog.suites.length, 13);
-  assert.equal(allCatalog.actors.every((a) => a.rightsTier === "tier1_open" || a.rightsTier === "tier3_restricted"), true);
-  assert.equal(allCatalog.suites.every((s) => s.rightsTier === "tier1_open" || s.rightsTier === "tier3_restricted"), true);
-  const liveActors = allCatalog.actors.filter((a) => a.status === "live");
-  const pendingActors = allCatalog.actors.filter((a) => a.status === "pending");
-  assert.equal(liveActors.length, 15);
-  assert.equal(pendingActors.length, 5);
-  assert.equal(liveActors.filter((a) => a.rightsTier === "tier1_open").length, 5);
-  assert.equal(liveActors.filter((a) => a.rightsTier === "tier3_restricted").length, 10);
-  assert.equal(pendingActors.filter((a) => a.rightsTier === "tier1_open").length, 5);
-  assert.equal(pendingActors.filter((a) => a.rightsTier === "tier3_restricted").length, 0);
-  for (const a of liveActors) {
-    assert.ok(a.storeUrl.endsWith("?fpr=wn3iw2"));
+  assert.deepEqual(
+    { total: allCatalog.summary.actorsTotal, live: allCatalog.summary.actorsPublic, pending: allCatalog.summary.actorsPending },
+    { total: 8, live: 8, pending: 0 }
+  );
+  for (const oldSlug of oldSlugs) {
+    assert.equal(allActorsRes.content[0].text.includes(oldSlug), false, `catalog output mentions ${oldSlug}`);
+  }
+  for (const a of allCatalog.actors) {
+    assert.equal(a.status, "live");
+    assert.equal(a.storeUrl, `https://apify.com/potent_armadillo_rf6/${a.slug}?fpr=wn3iw2`);
+    assert.equal(a.apifySlug, `potent_armadillo_rf6/${a.slug}`);
+    assert.equal(a.apifyRunSlug, `potent_armadillo_rf6~${a.slug}`);
     assert.ok(a.rightsTier === "tier1_open" || a.rightsTier === "tier3_restricted");
   }
-  for (const a of pendingActors) {
-    assert.equal(a.storeUrl, null);
-    assert.equal(a.templatesUrl, "https://github.com/randysalars/apify-n8n-templates");
+  assert.equal(allCatalog.suites.every((s) => s.rightsTier === "tier1_open" || s.rightsTier === "tier3_restricted"), true);
+  // A renamed Actor takes its name and price from local metadata, not from the stale Hub row
+  const jobsRow = allCatalog.actors.find((a) => a.slug === "career-site-jobs-scraper");
+  assert.equal(jobsRow.name, "Career Site Jobs Scraper: Greenhouse, Lever, Ashby & Workday");
+  assert.equal(jobsRow.pricingSummary, "$2.00/1K jobs · $0.00005 start");
+  assert.deepEqual(jobsRow.pricingEvents, []);
+  // An Actor that was not renamed keeps what the Hub says about it
+  const bskyRow = allCatalog.actors.find((a) => a.slug === "bluesky-social-intel-actor");
+  assert.equal(bskyRow.name, "Old Hub name for bluesky-social-intel-actor");
+  assert.equal(bskyRow.pricingEvents.length, 1);
+
+  // normalizeCatalogPayload backfills rightsTier, maps old names and drops retired Actors
+  const backfilled = normalizeCatalogPayload({
+    suites: [
+      { id: "regulatory", defaultActor: "federal-register-intel-actor" },
+      { id: "ecommerce", defaultActor: "shopify-store-intel-actor" },
+    ],
+    actors: [
+      { id: "federal-register-intel-actor" },
+      { id: "shopify-store-intel-actor" },
+      { id: "woocommerce-store-intel-actor" },
+      { id: "federal-contracts-expiring-awards" },
+    ],
+  });
+  assert.deepEqual(backfilled.actors.map((a) => a.slug), ["ecommerce-store-checker", "federal-contracts-expiring-awards"]);
+  assert.equal(backfilled.actors[0].rightsTier, "tier3_restricted");
+  assert.equal(backfilled.actors[1].rightsTier, "tier1_open");
+  assert.equal(backfilled.suites[0].rightsTier, "tier1_open");
+  assert.equal(backfilled.suites[0].defaultActor, null);
+  assert.equal(backfilled.suites[1].rightsTier, "tier3_restricted");
+  assert.equal(backfilled.suites[1].defaultActor, "ecommerce-store-checker");
+  assert.deepEqual(backfilled.summary, { actorsTotal: 2, actorsPublic: 2, actorsPending: 0 });
+  // A catalog that already uses current names keeps the Hub's own summary
+  const freshSummary = { actorsTotal: 8, actorsPublic: 8, actorsPending: 0, suitesTotal: 8 };
+  assert.deepEqual(
+    normalizeCatalogPayload({ summary: freshSummary, actors: [{ id: "yc-companies-scraper" }] }).summary,
+    freshSummary
+  );
+
+  // Suites whose Actors were all retired list no Actors
+  for (const suite of ["funding", "regulatory", "packages", "devtools", "clinical", "gaming"]) {
+    const suiteRes = await executeTool("list_signal_actors", { suite }, unauthClient);
+    assert.deepEqual(JSON.parse(suiteRes.content[0].text).actors, [], suite);
   }
 
-  // normalizeCatalogPayload preserves/backfills rightsTier even if upstream omits it
-  const backfilled = normalizeCatalogPayload({
-    suites: [{ id: "regulatory" }, { id: "ecommerce" }],
-    actors: [{ id: "federal-register-intel-actor" }, { id: "shopify-store-intel-actor" }],
-  });
-  assert.equal(backfilled.actors[0].rightsTier, "tier1_open");
-  assert.equal(backfilled.actors[1].rightsTier, "tier3_restricted");
-  assert.equal(backfilled.suites[0].rightsTier, "tier1_open");
-  assert.equal(backfilled.suites[1].rightsTier, "tier3_restricted");
-
-  const fundingRes = await executeTool("list_signal_actors", { suite: "funding" }, unauthClient);
-  const fundingCatalog = JSON.parse(fundingRes.content[0].text);
-  assert.equal(fundingCatalog.actors.length, 2);
-  assert.deepEqual(
-    fundingCatalog.actors.map((a) => a.slug),
-    ["sec-form-d-intel-actor", "sec-8k-filings-intel-actor"]
-  );
-
-  const regulatoryRes = await executeTool("list_signal_actors", { suite: "regulatory" }, unauthClient);
-  const regulatoryCatalog = JSON.parse(regulatoryRes.content[0].text);
-  assert.equal(regulatoryCatalog.actors.length, 2);
-  assert.deepEqual(
-    regulatoryCatalog.actors.map((a) => a.slug),
-    ["federal-register-intel-actor", "openfda-recalls-intel-actor"]
-  );
-
-  const packagesRes = await executeTool("list_signal_actors", { suite: "packages" }, unauthClient);
-  const packagesCatalog = JSON.parse(packagesRes.content[0].text);
-  assert.equal(packagesCatalog.actors.length, 2);
-  assert.deepEqual(
-    packagesCatalog.actors.map((a) => a.slug),
-    ["package-registry-intel-actor", "wp-plugins-intel-actor"]
-  );
-
-  const devtoolsRes = await executeTool("list_signal_actors", { suite: "devtools" }, unauthClient);
-  const devtoolsCatalog = JSON.parse(devtoolsRes.content[0].text);
-  assert.equal(devtoolsCatalog.actors.length, 1);
-  assert.equal(devtoolsCatalog.actors[0].slug, "github-repo-intel-actor");
-
-  for (const [suite, expectedSlug] of [
-    ["startups", "yc-companies-intel-actor"],
-    ["govcon", "usaspending-contracts-intel-actor"],
-    ["clinical", "clinicaltrials-intel-actor"],
+  // Merged Actors are reported once
+  for (const [suite, expectedSlugs] of [
+    ["ecommerce", ["ecommerce-store-checker"]],
+    ["hiring", ["career-site-jobs-scraper"]],
+    ["mobile", ["app-store-intel-actor", "google-play-intel-actor"]],
+    ["startups", ["yc-companies-scraper"]],
+    ["govcon", ["federal-contracts-expiring-awards"]],
   ]) {
     const suiteRes = await executeTool("list_signal_actors", { suite }, unauthClient);
     const suiteCatalog = JSON.parse(suiteRes.content[0].text);
-    assert.equal(suiteCatalog.actors.length, 1);
-    assert.equal(suiteCatalog.actors[0].slug, expectedSlug);
+    assert.deepEqual(suiteCatalog.actors.map((a) => a.slug), expectedSlugs);
   }
 
   const filteredRes = await executeTool("list_signal_actors", { suite: "social", status: "live" }, unauthClient);
   const filteredCatalog = JSON.parse(filteredRes.content[0].text);
-  assert.equal(filteredCatalog.actors.length, 2);
-  assert.deepEqual(
-    filteredCatalog.actors.map((a) => a.slug).sort(),
-    ["bluesky-social-intel-actor", "hacker-news-intel-actor"]
-  );
+  assert.deepEqual(filteredCatalog.actors.map((a) => a.slug), ["bluesky-social-intel-actor"]);
 
   const filteredPendingRes = await executeTool("list_signal_actors", { suite: "funding", status: "pending" }, unauthClient);
-  const filteredPendingCatalog = JSON.parse(filteredPendingRes.content[0].text);
-  assert.equal(filteredPendingCatalog.actors.length, 1);
-  assert.equal(filteredPendingCatalog.actors[0].slug, "sec-8k-filings-intel-actor");
+  assert.deepEqual(JSON.parse(filteredPendingRes.content[0].text).actors, []);
 
   const invalidSuiteRes = await executeTool("list_signal_actors", { suite: "crypto" }, unauthClient);
   assert.equal(invalidSuiteRes.isError, true);
@@ -585,46 +620,27 @@ test("tools implement all 5 MCP tools, allow-lists, and truthful no-token guidan
     assert.match(blockedRes.content[0].text, /Disallowed or unknown 'actorSlug'/);
   }
 
-  const badLimitRes = await executeTool("run_apify_actor", { actorSlug: "shopify-store-intel-actor", limit: 101 }, unauthClient);
+  const badLimitRes = await executeTool("run_apify_actor", { actorSlug: "ecommerce-store-checker", limit: 101 }, unauthClient);
   assert.equal(badLimitRes.isError, true);
-
-  const badInputRes = await executeTool("run_apify_actor", { actorSlug: "shopify-store-intel-actor", input: ["not-object"] }, unauthClient);
+  const badInputRes = await executeTool("run_apify_actor", { actorSlug: "ecommerce-store-checker", input: ["not-object"] }, unauthClient);
   assert.equal(badInputRes.isError, true);
 
-  for (const liveSlug of [
-    "shopify-store-intel-actor",
-    "woocommerce-store-intel-actor",
-    "bluesky-social-intel-actor",
-    "hacker-news-intel-actor",
-    "apple-podcasts-intel-actor",
-    "steam-games-intel-actor",
-    "sec-form-d-intel-actor",
-    "github-repo-intel-actor",
-    "yc-companies-intel-actor",
-    "usaspending-contracts-intel-actor",
-    "package-registry-intel-actor",
-  ]) {
+  for (const liveSlug of CURRENT_ACTOR_SLUGS) {
     const noTokenLiveRes = await executeTool("run_apify_actor", { actorSlug: liveSlug }, unauthClient);
     assert.equal(noTokenLiveRes.isError, true);
+    assert.match(noTokenLiveRes.content[0].text, /APIFY_API_TOKEN is not set/);
     assert.match(
       noTokenLiveRes.content[0].text,
       new RegExp(`https:\\/\\/apify\\.com\\/potent_armadillo_rf6\\/${liveSlug}\\?fpr=wn3iw2`)
     );
+    assert.ok(noTokenLiveRes.content[0].text.includes(`Pricing: ${ACTOR_METADATA[liveSlug].pricingSummary}`));
   }
 
-  for (const pendingSlug of [
-    "sec-8k-filings-intel-actor",
-    "wp-plugins-intel-actor",
-    "federal-register-intel-actor",
-    "openfda-recalls-intel-actor",
-    "clinicaltrials-intel-actor",
-  ]) {
-    const noTokenPendingRes = await executeTool("run_apify_actor", { actorSlug: pendingSlug }, unauthClient);
-    assert.equal(noTokenPendingRes.isError, true);
-    assert.match(noTokenPendingRes.content[0].text, /Pending Apify Store Listing/);
-    assert.match(noTokenPendingRes.content[0].text, /https:\/\/github\.com\/randysalars\/apify-n8n-templates/);
-    assert.equal(noTokenPendingRes.content[0].text.includes("fpr=wn3iw2"), false);
-  }
+  // A suite with no Actor left says so instead of pointing at a retired Actor
+  const retiredSuiteDownload = await executeTool("download_full_suite_drop", { suite: "gaming" }, unauthClient);
+  assert.equal(retiredSuiteDownload.isError, true);
+  assert.match(retiredSuiteDownload.content[0].text, /No Apify Actor is available for suite 'gaming'/);
+  assert.equal(retiredSuiteDownload.content[0].text.includes("steam-games-intel-actor"), false);
 
   // Authenticated download + actor execution
   const authClient = createSignalFeedsClient({
@@ -640,39 +656,45 @@ test("tools implement all 5 MCP tools, allow-lists, and truthful no-token guidan
 
   const runLive = await executeTool(
     "run_apify_actor",
-    { actorSlug: "ats-jobs-intel-actor", input: { companies: ["vercel"] }, limit: 15 },
+    { actorSlug: "career-site-jobs-scraper", input: { companies: ["vercel"] }, limit: 15 },
     authClient
   );
   assert.equal(runLive.isError, undefined);
   const runPayload = JSON.parse(runLive.content[0].text);
-  assert.equal(runPayload.actor, "potent_armadillo_rf6/ats-jobs-intel-actor");
+  assert.equal(runPayload.actor, "potent_armadillo_rf6/career-site-jobs-scraper");
   assert.equal(runPayload.limit, 15);
-  assert.equal(runPayload.items[0].actorRunSlug, "potent_armadillo_rf6~ats-jobs-intel-actor");
+  assert.equal(runPayload.items[0].actorRunSlug, "potent_armadillo_rf6~career-site-jobs-scraper");
   assert.equal(runPayload.items[0].clean, "true");
   assert.deepEqual(runPayload.items[0].receivedInput, { companies: ["vercel"] });
 
-  for (const newSlug of [
-    "sec-form-d-intel-actor",
-    "sec-8k-filings-intel-actor",
-    "github-repo-intel-actor",
-    "yc-companies-intel-actor",
-    "usaspending-contracts-intel-actor",
-    "package-registry-intel-actor",
-    "wp-plugins-intel-actor",
-    "federal-register-intel-actor",
-    "openfda-recalls-intel-actor",
-    "clinicaltrials-intel-actor",
-  ]) {
-    const runNew = await executeTool(
+  for (const currentSlug of CURRENT_ACTOR_SLUGS) {
+    const runCurrent = await executeTool(
       "run_apify_actor",
-      { actorSlug: newSlug, input: { maxItems: 5 }, limit: 5 },
+      { actorSlug: currentSlug, input: { maxItems: 5 }, limit: 5 },
       authClient
     );
-    assert.equal(runNew.isError, undefined);
-    const newPayload = JSON.parse(runNew.content[0].text);
-    assert.equal(newPayload.actor, `potent_armadillo_rf6/${newSlug}`);
-    assert.equal(newPayload.items[0].actorRunSlug, `potent_armadillo_rf6~${newSlug}`);
+    assert.equal(runCurrent.isError, undefined);
+    const currentPayload = JSON.parse(runCurrent.content[0].text);
+    assert.equal(currentPayload.actor, `potent_armadillo_rf6/${currentSlug}`);
+    assert.equal(currentPayload.items[0].actorRunSlug, `potent_armadillo_rf6~${currentSlug}`);
   }
+
+  // Old names never reach Apify, even with a token: a renamed Actor gives the
+  // new name, a retired Actor says it is gone.
+  const apifyCallsBefore = mock.recordedRequests.filter((r) => r.pathname.startsWith("/v2/acts/")).length;
+  for (const [oldSlug, newSlug] of Object.entries(RENAMED_ACTOR_SLUGS)) {
+    const renamedRes = await executeTool("run_apify_actor", { actorSlug: oldSlug, input: {} }, authClient);
+    assert.equal(renamedRes.isError, true);
+    assert.ok(renamedRes.content[0].text.includes(`it is '${newSlug}'`), renamedRes.content[0].text);
+    assert.match(renamedRes.content[0].text, /December 26, 2026/);
+  }
+  for (const retiredSlug of RETIRED_ACTOR_SLUGS) {
+    const retiredRes = await executeTool("run_apify_actor", { actorSlug: retiredSlug, input: {} }, authClient);
+    assert.equal(retiredRes.isError, true);
+    assert.match(retiredRes.content[0].text, /was retired on December 26, 2026/);
+  }
+  const apifyCallsAfter = mock.recordedRequests.filter((r) => r.pathname.startsWith("/v2/acts/")).length;
+  assert.equal(apifyCallsAfter, apifyCallsBefore);
 
   // Resources
   assert.equal(RESOURCES.length, 3);
@@ -706,16 +728,18 @@ test("TIER1_ONLY_MODE=true filters catalog and handles 403 rights_tier_restricte
   const tier1ListRes = await executeTool("list_signal_actors", {}, tier1Client);
   assert.equal(tier1ListRes.isError, undefined);
   const tier1Catalog = JSON.parse(tier1ListRes.content[0].text);
-  assert.equal(tier1Catalog.actors.length, 10);
+  assert.deepEqual(tier1Catalog.actors.map((a) => a.slug), ["federal-contracts-expiring-awards"]);
   assert.equal(tier1Catalog.actors.every((a) => a.rightsTier === "tier1_open"), true);
-  assert.equal(tier1Catalog.summary.actorsTotal, 10);
-  assert.equal(tier1Catalog.summary.actorsPublic, 5);
-  assert.equal(tier1Catalog.summary.actorsPending, 5);
+  assert.equal(tier1Catalog.summary.actorsTotal, 1);
+  assert.equal(tier1Catalog.summary.actorsPublic, 1);
+  assert.equal(tier1Catalog.summary.actorsPending, 0);
   assert.deepEqual(
     tier1Catalog.feedPlans.map((p) => p.id),
     ["open-gov-registry-weekly"]
   );
-  // Tier-1 suites + suites with a Tier-1 actor (hiring & social include hacker-news-intel-actor)
+  // Tier-1 suites only: no Tier-3 suite has a Tier-1 Actor any more
+  assert.equal(tier1Catalog.suites.some((s) => s.id === "hiring"), false);
+  assert.equal(tier1Catalog.suites.some((s) => s.id === "social"), false);
   assert.equal(tier1Catalog.suites.some((s) => s.id === "ecommerce"), false);
   assert.equal(tier1Catalog.suites.some((s) => s.id === "regulatory"), true);
   assert.equal(tier1Catalog.suites.some((s) => s.id === "clinical"), true);
@@ -746,7 +770,7 @@ test("TIER1_ONLY_MODE=true filters catalog and handles 403 rights_tier_restricte
   assert.equal(restrictedSample.isError, true);
   assert.match(restrictedSample.content[0].text, /rights_tier_restricted/);
   assert.match(restrictedSample.content[0].text, /funding, devtools, govcon, packages, regulatory, clinical/);
-  assert.match(restrictedSample.content[0].text, /https:\/\/apify\.com\/potent_armadillo_rf6\/shopify-store-intel-actor\?fpr=wn3iw2/);
+  assert.match(restrictedSample.content[0].text, /https:\/\/apify\.com\/potent_armadillo_rf6\/ecommerce-store-checker\?fpr=wn3iw2/);
 
   const restrictedDownload = await executeTool(
     "download_full_suite_drop",
@@ -773,7 +797,7 @@ test("protocol frame parser and JSON-RPC error codes comply with MCP spec", asyn
   t.after(() => mock.close());
 
   const client = createSignalFeedsClient({ hubUrl: mock.baseUrl, apifyBaseUrl: mock.baseUrl });
-  const handler = createMcpHandler({ client, version: "1.3.0" });
+  const handler = createMcpHandler({ client, version: "1.4.0" });
 
   // Framing parser: split Content-Length with multi-byte UTF-8 + NDJSON
   const frames = [];
@@ -823,15 +847,15 @@ test("protocol frame parser and JSON-RPC error codes comply with MCP spec", asyn
 test("CLI flags (--version, --help, invalid arg) behave cleanly", async () => {
   const versionRun = await runCli(["--version"]);
   assert.equal(versionRun.code, 0);
-  assert.equal(versionRun.stdout.toString("utf8"), "signal-feeds-mcp 1.3.0\n");
+  assert.equal(versionRun.stdout.toString("utf8"), "signal-feeds-mcp 1.4.0\n");
   assert.equal(versionRun.stderr, "");
 
   const helpRun = await runCli(["--help"]);
   assert.equal(helpRun.code, 0);
   const helpText = helpRun.stdout.toString("utf8");
-  assert.match(helpText, /signal-feeds-mcp v1\.3\.0/);
-  assert.match(helpText, /20 Actors/);
-  assert.match(helpText, /13 suites/);
+  assert.match(helpText, /signal-feeds-mcp v1\.4\.0/);
+  assert.match(helpText, /8 live Actors/);
+  assert.equal(/20 Actors|15 live|5 pending/.test(helpText), false);
   assert.match(helpText, /TIER1_ONLY_MODE/);
   assert.match(helpText, /https:\/\/feeds\.salars\.net\/mcp/);
   assert.match(helpText, /SIGNAL_FEEDS_HUB_URL/);
@@ -887,12 +911,12 @@ test("spawned stdio server handles full newline-delimited JSON MCP session", asy
   assert.equal(lines[0].id, 1);
   assert.equal(lines[0].result.protocolVersion, "2024-11-05");
   assert.equal(lines[0].result.serverInfo.name, "signal-feeds-mcp");
-  assert.equal(lines[0].result.serverInfo.version, "1.3.0");
+  assert.equal(lines[0].result.serverInfo.version, "1.4.0");
   assert.deepEqual(lines[1].result, {});
   assert.equal(lines[2].result.tools.length, TOOL_DEFINITIONS.length);
 
   const liveList = JSON.parse(lines[3].result.content[0].text);
-  assert.equal(liveList.actors.length, 15);
+  assert.deepEqual(liveList.actors.map((a) => a.slug), CURRENT_ACTOR_SLUGS);
 
   const dropsStatus = JSON.parse(lines[4].result.content[0].text);
   assert.equal(dropsStatus.ok, true);
